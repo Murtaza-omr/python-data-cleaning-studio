@@ -1,3 +1,17 @@
+<!-- discoverability-v1 -->
+<div align="center">
+
+<img src="assets/banner.svg" alt="Python Data Cleaning Studio | استوديو تنظيف البيانات بايثون" width="100%"/>
+
+[![Live Demo](https://img.shields.io/badge/▶_Live_Demo-Open_Now-e11d2e?style=for-the-badge)](https://murtaza-omr.github.io/python-data-cleaning-studio/)
+[![GitHub Stars](https://img.shields.io/github/stars/Murtaza-omr/python-data-cleaning-studio?style=for-the-badge&color=yellow)](https://github.com/Murtaza-omr/python-data-cleaning-studio/stargazers)
+[![Last Commit](https://img.shields.io/github/last-commit/Murtaza-omr/python-data-cleaning-studio?style=for-the-badge)](https://github.com/Murtaza-omr/python-data-cleaning-studio/commits)
+[![Arabic / English](https://img.shields.io/badge/Arabic_%2F_English-bilingual-green?style=for-the-badge)](https://murtaza-omr.github.io/python-data-cleaning-studio/)
+
+### ▶️ [جرّبه الآن مباشرة | Try the Live Demo](https://murtaza-omr.github.io/python-data-cleaning-studio/)
+
+</div>
+
 # استوديو تنظيف البيانات ببايثون | Python Data Cleaning Studio
 
 **المبرمج مرتضى / Programmer Mortada**
@@ -63,3 +77,14 @@ The script generated from the web UI runs as: `python3 clean_data.py input.csv -
 ---
 
 **المبرمج مرتضى / Programmer Mortada** — مشروع من برنامج المشاريع اليومية (برمجة بايثون) | A daily-projects program build (Python programming).
+
+---
+
+## 🔎 كلمات بحث | Keywords
+
+**English:** python data cleaning, CSV cleaner, data profiling, data quality, duplicate removal, outlier detection, Arabic RTL, bilingual web app, real dashboard, Sabouna AI assistant, Programmer Mortada.
+
+**بالعربي:** تنظيف بيانات بايثون، تنظيف CSV، جودة البيانات، إزالة المكرر، كشف الشواذ، تطبيق ويب عربي إنجليزي، لوحة تحكم حقيقية، مساعد صابونة AI، المبرمج مرتضى.
+
+**Topics:** `python · data-cleaning · csv · data-quality · etl · pandas-alternative · arabic`
+
