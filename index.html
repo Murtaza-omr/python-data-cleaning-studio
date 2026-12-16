@@ -1,0 +1,2305 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>استوديو تنظيف البيانات ببايثون | Python Data Cleaning Studio</title>
+<style>
+:root{
+  --bg:#0b1026; --bg2:#141b3d; --glass:rgba(255,255,255,.07); --glass2:rgba(255,255,255,.11);
+  --border:rgba(255,255,255,.16); --text:#f2f5ff; --muted:#a9b4d8;
+  --accent:#22d3ee; --accent2:#a78bfa; --accent3:#34d399; --warn:#fbbf24; --bad:#fb7185; --red:#ef4444;
+  --radius:18px; --shadow:0 18px 50px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+html{scroll-behavior:smooth}
+body{
+  font-family:"Segoe UI",system-ui,-apple-system,"Noto Kufi Arabic",Tahoma,Arial,sans-serif;
+  background:
+    radial-gradient(900px 500px at 85% -10%,rgba(167,139,250,.35),transparent 60%),
+    radial-gradient(800px 500px at 10% 0%,rgba(34,211,238,.28),transparent 60%),
+    radial-gradient(700px 600px at 50% 110%,rgba(52,211,153,.18),transparent 60%),
+    linear-gradient(160deg,var(--bg),var(--bg2));
+  color:var(--text);min-height:100vh;overflow-x:hidden;
+}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 14px 110px}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes spinSlow{to{transform:rotate(360deg)}}
+@keyframes pulseDot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.7)}}
+@keyframes shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+.panel{
+  background:linear-gradient(150deg,var(--glass2),var(--glass));
+  border:1px solid var(--border);border-radius:var(--radius);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  box-shadow:var(--shadow);padding:18px;margin-bottom:16px;animation:rise .55s ease both;
+}
+.panel:nth-child(2){animation-delay:.06s}.panel:nth-child(3){animation-delay:.12s}
+.panel:nth-child(4){animation-delay:.18s}.panel:nth-child(5){animation-delay:.24s}
+h2{font-size:1.15rem;margin-bottom:12px;display:flex;align-items:center;gap:9px}
+h2 .ic{width:26px;height:26px;flex:none;color:var(--accent)}
+.muted{color:var(--muted)} .small{font-size:.83rem}
+/* header */
+header.hero{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;padding:22px 4px 8px;animation:rise .5s ease both}
+.hero .title{display:flex;gap:14px;align-items:center;min-width:0}
+.logo{width:62px;height:62px;flex:none;animation:floaty 4s ease-in-out infinite;filter:drop-shadow(0 8px 18px rgba(34,211,238,.45))}
+.hero h1{font-size:clamp(1.35rem,4.5vw,2.1rem);line-height:1.25;
+  background:linear-gradient(90deg,#fff,var(--accent),var(--accent2),var(--accent3),#fff);
+  background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:shimmer 7s linear infinite}
+.hero .sub{color:var(--muted);margin-top:4px;font-size:.95rem}
+.credit{font-weight:700;color:var(--accent3)}
+.btn{
+  min-height:44px;
+  appearance:none;border:1px solid var(--border);cursor:pointer;color:var(--text);
+  background:linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,255,255,.05));
+  padding:10px 16px;border-radius:13px;font:inherit;font-weight:600;font-size:.92rem;
+  display:inline-flex;align-items:center;gap:8px;transition:transform .18s ease,box-shadow .18s ease,background .18s ease;
+}
+.btn:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.35)}
+.btn:active{transform:translateY(0) scale(.97)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#0b1026;border:none}
+.btn.green{background:linear-gradient(135deg,var(--accent3),var(--accent));color:#06251b;border:none}
+.btn .ic{width:19px;height:19px;flex:none}
+.btn:hover .ic{animation:wiggle .5s ease}
+.btn:active .ic{transform:scale(1.18)}
+.step:hover .ic,.metric:hover .ic,h2:hover .ic{animation:wiggle .5s ease}
+.step:active .ic,.metric:active .ic{transform:scale(1.15)}
+@keyframes wiggle{0%,100%{transform:rotate(0)}30%{transform:rotate(-12deg) scale(1.15)}60%{transform:rotate(10deg)}}
+/* dashboard */
+.dash-grid{display:grid;grid-template-columns:230px 1fr;gap:16px}
+@media(max-width:760px){.dash-grid{grid-template-columns:1fr}}
+.gauge-box{text-align:center}
+.gauge-box svg{width:200px;max-width:70vw}
+#gaugeArc{transition:stroke-dashoffset .9s cubic-bezier(.22,1,.36,1),stroke .5s}
+.gauge-num{font-size:2.5rem;font-weight:800;line-height:1;margin-top:-64px;font-variant-numeric:tabular-nums}
+#qualityBA,.metric .val,.metric .delta,.bar-row,.legend{font-variant-numeric:tabular-nums}
+.gauge-label{color:var(--muted);font-size:.85rem;margin-top:2px}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:11px}
+.metric{background:rgba(0,0,0,.22);border:1px solid var(--border);border-radius:14px;padding:12px;
+  transition:transform .2s ease,border-color .2s ease}
+.metric:hover{transform:translateY(-3px);border-color:var(--accent)}
+.metric .ic{width:22px;height:22px;color:var(--accent)}
+.metric .val{font-size:1.55rem;font-weight:800;line-height:1.15}
+.metric .lab{color:var(--muted);font-size:.8rem}
+.metric .delta{font-size:.78rem;font-weight:700}
+.delta.good{color:var(--accent3)} .delta.bad{color:var(--bad)} .delta.flat{color:var(--muted)} .delta.info{color:var(--accent)}
+.charts{display:grid;grid-template-columns:1.5fr 1fr;gap:16px;margin-top:16px}
+@media(max-width:760px){.charts{grid-template-columns:1fr}}
+.chart-box{background:rgba(0,0,0,.22);border:1px solid var(--border);border-radius:14px;padding:13px;min-height:150px}
+.chart-box h3{font-size:.92rem;margin-bottom:9px;color:var(--muted)}
+#barsChart{max-height:264px;overflow:auto;padding-inline-end:4px}
+.bar-row{display:grid;grid-template-columns:110px 1fr 52px;gap:8px;align-items:center;font-size:.8rem;margin:5px 0}
+.bar-track{height:13px;background:rgba(255,255,255,.09);border-radius:8px;overflow:hidden}
+.bar-fill{height:100%;border-radius:8px;background:linear-gradient(90deg,var(--warn),var(--bad));
+  transition:width .8s cubic-bezier(.22,1,.36,1)}
+.bar-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.donut-flex{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.donut-flex svg{width:128px;height:128px;flex:none}
+.donut-seg{transition:stroke-dasharray .8s ease,stroke-dashoffset .8s ease}
+.legend{font-size:.83rem;display:grid;gap:5px}
+.legend .dot{display:inline-block;width:11px;height:11px;border-radius:3px;margin-inline-end:7px;vertical-align:-1px}
+.formula{background:rgba(34,211,238,.09);border:1px dashed rgba(34,211,238,.45);border-radius:12px;
+  padding:10px 13px;font-size:.85rem;margin-top:14px;line-height:1.7}
+.empty-note{text-align:center;color:var(--muted);padding:16px 8px;font-size:.92rem}
+.empty-note .ic{width:40px;height:40px;color:var(--accent2);animation:floaty 3.5s ease-in-out infinite}
+/* inputs */
+textarea,input[type=text],select{
+  width:100%;background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:12px;
+  color:var(--text);font:inherit;padding:11px 13px;outline:none;transition:border-color .2s,box-shadow .2s}
+textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(34,211,238,.25)}
+textarea{min-height:104px;resize:vertical;font-family:ui-monospace,Consolas,monospace;font-size:16px;direction:ltr;text-align:left}
+select{width:auto;min-width:150px}
+select option{background:#141b3d;color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.dropzone{border:2px dashed rgba(167,139,250,.55);border-radius:14px;padding:20px;text-align:center;
+  cursor:pointer;transition:background .2s,border-color .2s,transform .2s}
+.dropzone:hover,.dropzone.over{background:rgba(167,139,250,.12);border-color:var(--accent2);transform:scale(1.01)}
+.dropzone .ic{width:42px;height:42px;color:var(--accent2);animation:floaty 3s ease-in-out infinite}
+.switch-row{display:flex;align-items:center;gap:9px;font-size:.9rem;cursor:pointer;user-select:none;min-height:44px}
+#fileInfo{overflow-wrap:anywhere;min-width:0}
+.input-error{display:none;margin-top:12px;background:rgba(251,113,133,.14);border:1px solid rgba(251,113,133,.55);color:#ffd7de;border-radius:12px;padding:10px 13px;font-size:.88rem;line-height:1.6;overflow-wrap:anywhere}
+.input-error.show{display:block}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--accent);cursor:pointer;flex:none}
+/* pipeline */
+.steps{display:grid;gap:10px}
+.step{display:flex;flex-wrap:wrap;gap:10px;align-items:center;min-height:60px;background:rgba(0,0,0,.22);
+  border:1px solid var(--border);border-radius:14px;padding:11px 13px;transition:border-color .2s,transform .2s}
+.step:hover{transform:translateX(3px)}
+[dir=ltr] .step:hover{transform:translateX(-3px)}
+.step.on{border-color:rgba(52,211,153,.6)}
+.step .ic{width:24px;height:24px;color:var(--accent2);flex:none}
+.step .grow{flex:1;min-width:170px;min-height:44px;display:flex;flex-direction:column;justify-content:center;cursor:pointer}
+.step select{min-height:44px}
+.step .name{font-weight:700}
+.step .desc{color:var(--muted);font-size:.82rem}
+.effect{font-size:.8rem;font-weight:700;color:var(--accent3);background:rgba(52,211,153,.13);
+  border:1px solid rgba(52,211,153,.4);padding:3px 10px;border-radius:99px;white-space:nowrap}
+.effect.zero{color:var(--muted);background:rgba(255,255,255,.06);border-color:var(--border)}
+/* table + profiles */
+.table-scroll{overflow:auto;border:1px solid var(--border);border-radius:13px;max-height:420px}
+table{border-collapse:collapse;width:100%;font-size:.85rem;min-width:520px}
+table.empty-table{min-width:0}
+td.empty-cell{white-space:normal;overflow:visible;text-overflow:clip;max-width:none;overflow-wrap:anywhere;line-height:1.7}
+th,td{padding:8px 11px;border-bottom:1px solid rgba(255,255,255,.08);text-align:start;white-space:nowrap;max-width:230px;overflow:hidden;text-overflow:ellipsis}
+th{background:rgba(34,211,238,.16);position:sticky;top:0;z-index:1}
+tbody tr{transition:background .15s} tbody tr:hover{background:rgba(255,255,255,.06)}
+td.miss{color:var(--bad);font-style:italic}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.seg button{background:transparent;border:none;color:var(--muted);font:inherit;font-weight:700;
+  min-height:44px;padding:8px 16px;cursor:pointer;transition:background .2s,color .2s}
+.seg button.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#0b1026}
+.profiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(238px,1fr));gap:12px}
+.pcard{background:rgba(0,0,0,.22);border:1px solid var(--border);border-radius:14px;padding:13px;min-width:0;overflow-wrap:anywhere;
+  animation:rise .45s ease backwards;transition:transform .2s,border-color .2s}
+.pcard:hover{transform:translateY(-3px);border-color:var(--accent2)}
+.pcard h4{font-size:.98rem;display:flex;justify-content:space-between;gap:8px;align-items:center;min-width:0}
+.pcard h4>span:first-child{min-width:0;overflow-wrap:anywhere}
+.type-badge{font-size:.72rem;font-weight:800;padding:2px 9px;border-radius:99px;color:#0b1026;flex:none}
+.pcard dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:.82rem;margin-top:9px}
+.pcard dt{color:var(--muted)} .pcard dd{font-weight:600;text-align:end;overflow-wrap:anywhere;min-width:0}
+.mini-bar{height:8px;background:rgba(255,255,255,.09);border-radius:6px;overflow:hidden;margin-top:9px}
+.mini-fill{height:100%;background:linear-gradient(90deg,var(--accent3),var(--warn),var(--bad));transition:width .8s ease}
+/* log */
+.log{max-height:190px;overflow:auto;display:grid;gap:6px;font-size:.85rem}
+.log div{background:rgba(0,0,0,.2);border-inline-start:3px solid var(--accent);border-radius:8px;padding:7px 11px;overflow-wrap:anywhere}
+.log div.new{animation:rise .35s ease both}
+.log time{color:var(--muted);font-size:.76rem;margin-inline-end:8px;font-variant-numeric:tabular-nums}
+/* exports */
+pre.script{background:rgba(0,0,0,.42);border:1px solid var(--border);border-radius:13px;padding:13px;
+  overflow:auto;max-height:300px;font-size:.78rem;line-height:1.55;direction:ltr;text-align:left;
+  font-family:ui-monospace,Consolas,monospace;color:#c8f7dc;margin-top:12px}
+/* Sabouna */
+#sabWrap{position:fixed;bottom:20px;inset-inline-end:20px;z-index:60;animation:floaty 3.6s ease-in-out infinite}
+#sabBtn{position:relative;width:66px;height:66px;border-radius:50%;border:none;cursor:pointer;display:block;
+  background:radial-gradient(circle at 32% 28%,#fca5a5,#ef4444 55%,#991b1b);
+  box-shadow:0 12px 30px rgba(239,68,68,.5),inset 0 -6px 14px rgba(0,0,0,.3);
+  transition:transform .2s ease}
+#sabBtn:hover{transform:scale(1.09)} #sabBtn:active{transform:scale(.94)}
+#sabBtn .eye{position:absolute;top:22px;width:15px;height:19px;background:#fff;border-radius:50%;overflow:hidden}
+#sabBtn .eye.l{inset-inline-start:15px} #sabBtn .eye.r{inset-inline-end:15px}
+#sabBtn .pupil{position:absolute;width:8px;height:8px;border-radius:50%;background:#1f2937;top:5px;left:3.5px;transition:transform .08s linear}
+#sabBtn .badge{position:absolute;top:-4px;inset-inline-end:-4px;background:var(--accent3);color:#06251b;
+  font-size:.62rem;font-weight:800;border-radius:99px;padding:2px 7px;animation:pulseDot 1.8s infinite}
+#sabPanel{position:fixed;bottom:98px;inset-inline-end:16px;width:min(380px,calc(100vw - 32px));z-index:61;
+  max-height:calc(100dvh - 110px);display:flex;flex-direction:column;
+  background:linear-gradient(160deg,rgba(30,38,80,.97),rgba(16,21,48,.97));border:1px solid var(--border);
+  border-radius:20px;box-shadow:var(--shadow);overflow:hidden;transform-origin:bottom left;
+  opacity:0;visibility:hidden;transform:translateY(16px) scale(.92);pointer-events:none;
+  transition:opacity .28s ease,transform .28s cubic-bezier(.22,1,.36,1),visibility 0s linear .28s}
+[dir=ltr] #sabPanel{transform-origin:bottom right}
+#sabPanel.open{opacity:1;visibility:visible;transform:none;pointer-events:auto;transition:opacity .28s ease,transform .28s cubic-bezier(.22,1,.36,1)}
+.sab-head{display:flex;align-items:center;gap:11px;flex:none;padding:13px 15px;background:rgba(239,68,68,.16);border-bottom:1px solid var(--border)}
+.sab-ball{width:40px;height:40px;border-radius:50%;flex:none;position:relative;
+  background:radial-gradient(circle at 32% 28%,#fca5a5,#ef4444 55%,#991b1b)}
+.sab-ball .eye{position:absolute;top:13px;width:9px;height:12px;background:#fff;border-radius:50%;overflow:hidden}
+.sab-ball .eye.l{inset-inline-start:9px}.sab-ball .eye.r{inset-inline-end:9px}
+.sab-ball .pupil{position:absolute;width:5px;height:5px;border-radius:50%;background:#1f2937;top:3px;left:2px;transition:transform .08s linear}
+.sab-head b{font-size:1.02rem}.sab-head .st{font-size:.76rem;color:var(--accent3)}
+.sab-close{margin-inline-start:auto;background:none;border:none;color:var(--text);font-size:1.25rem;cursor:pointer;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+#sabMsgs{flex:1 1 auto;min-height:120px;overflow:auto;padding:13px;display:grid;gap:9px;align-content:start}
+.msg{max-width:88%;padding:9px 13px;border-radius:15px;font-size:.88rem;line-height:1.65;animation:rise .3s ease both;white-space:pre-wrap;word-break:break-word}
+.msg.bot{background:rgba(255,255,255,.1);border:1px solid var(--border);justify-self:start;border-start-start-radius:4px}
+.msg.user{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#0b1026;font-weight:600;justify-self:end;border-end-end-radius:4px}
+.msg.thinking{color:var(--muted)}
+.msg.thinking i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin:0 2px;animation:pulseDot .9s infinite}
+.msg.thinking i:nth-child(2){animation-delay:.2s}.msg.thinking i:nth-child(3){animation-delay:.4s}
+.sab-quick{display:flex;flex-wrap:wrap;gap:7px;padding:0 13px 10px;flex:none}
+.sab-quick button{background:rgba(34,211,238,.12);border:1px solid rgba(34,211,238,.45);color:var(--text);
+  border-radius:99px;padding:5px 12px;font:inherit;font-size:.78rem;cursor:pointer;min-height:44px;transition:transform .15s,background .15s}
+.sab-quick button:hover{transform:translateY(-2px);background:rgba(34,211,238,.25)}
+.sab-input{display:flex;gap:8px;padding:11px 13px;border-top:1px solid var(--border);flex:none}
+.sab-input input{flex:1;background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:12px;color:var(--text);font:inherit;font-size:16px;padding:10px 12px;outline:none;min-width:0;min-height:44px}
+.sab-input input:focus{border-color:var(--accent)}
+footer{text-align:center;color:var(--muted);font-size:.85rem;padding:8px 0 4px}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="title">
+      <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
+        <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#22d3ee"/><stop offset=".55" stop-color="#a78bfa"/><stop offset="1" stop-color="#34d399"/>
+        </linearGradient></defs>
+        <rect x="6" y="6" width="52" height="52" rx="14" fill="url(#lg)" opacity=".92"/>
+        <path d="M6 22h52M6 38h52M24 6v52M42 6v52" stroke="#0b1026" stroke-width="3" opacity=".55"/>
+        <path d="M14 47l6-6 5 4 8-9" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="50" cy="15" r="6" fill="#fbbf24" stroke="#0b1026" stroke-width="2.4"/>
+        <path d="M47.6 15l1.8 1.8 3-3.4" fill="none" stroke="#0b1026" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <h1 data-i18n="title"></h1>
+        <div class="sub"><span data-i18n="subtitle"></span><br>
+        <span class="credit">المبرمج مرتضى / Programmer Mortada</span></div>
+      </div>
+    </div>
+    <button class="btn" id="langBtn" type="button">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.9 5.7 3.9 9S14.6 18.4 12 21c-2.6-2.6-3.9-5.7-3.9-9S9.4 5.6 12 3z"/></svg>
+      <span id="langBtnTxt">English</span>
+    </button>
+  </header>
+
+  <!-- DASHBOARD -->
+  <section class="panel" id="dashboard">
+    <h2><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg><span data-i18n="dashTitle"></span></h2>
+    <div class="dash-grid">
+      <div class="gauge-box">
+        <svg viewBox="0 0 200 118" aria-hidden="true">
+          <path d="M14 108 A88 88 0 0 1 186 108" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="17" stroke-linecap="round"/>
+          <path id="gaugeArc" d="M14 108 A88 88 0 0 1 186 108" fill="none" stroke="#34d399" stroke-width="17"
+                stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="276.5"/>
+        </svg>
+        <div class="gauge-num" id="gaugeNum">0</div>
+        <div class="gauge-label" data-i18n="quality"></div>
+        <div class="small muted" id="qualityBA"></div>
+      </div>
+      <div class="metrics" id="metrics"></div>
+    </div>
+    <div class="charts">
+      <div class="chart-box"><h3 data-i18n="chartMissing"></h3><div id="barsChart"></div></div>
+      <div class="chart-box"><h3 data-i18n="chartTypes"></h3>
+        <div class="donut-flex">
+          <svg viewBox="0 0 120 120" id="donutSvg" aria-hidden="true"></svg>
+          <div class="legend" id="donutLegend"></div>
+        </div>
+      </div>
+    </div>
+    <div class="formula" id="formulaBox"></div>
+    <div class="empty-note" id="dashEmpty">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>
+      <div data-i18n="dashEmpty"></div>
+    </div>
+  </section>
+
+  <!-- INPUT -->
+  <section class="panel">
+    <h2><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 16V4m0 0l-4 4m4-4l4 4"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg><span data-i18n="inputTitle"></span></h2>
+    <div class="dropzone" id="dropzone" role="button" tabindex="0">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>
+      <div><b data-i18n="dropTitle"></b></div>
+      <div class="small muted" data-i18n="dropSub"></div>
+    </div>
+    <input type="file" id="fileInput" accept=".csv,.tsv,.txt,text/csv" hidden>
+    <div class="row">
+      <label class="switch-row"><input type="checkbox" id="headerChk" checked><span data-i18n="hasHeader"></span></label>
+      <button class="btn" id="exampleBtn" type="button">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 3h6M10 3v6l-5.5 9A2 2 0 006.2 21h11.6a2 2 0 001.7-3L14 9V3"/><path d="M7.5 15h9"/></svg>
+        <span data-i18n="exampleBtn"></span>
+      </button>
+      <span class="small muted" id="fileInfo" aria-live="polite"></span>
+    </div>
+    <div class="input-error" id="inputError" role="alert" aria-live="polite"></div>
+    <div class="row" style="align-items:flex-start">
+      <div style="flex:1;min-width:240px">
+        <textarea id="pasteArea" spellcheck="false"></textarea>
+      </div>
+    </div>
+    <div class="row">
+      <button class="btn primary" id="loadPasteBtn" type="button">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14m0 0l-6-6m6 6l-6 6"/></svg>
+        <span data-i18n="loadPaste"></span>
+      </button>
+      <span class="small muted" data-i18n="pasteHint"></span>
+    </div>
+  </section>
+
+  <!-- PIPELINE -->
+  <section class="panel">
+    <h2><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="6" r="2.4"/><circle cx="19" cy="6" r="2.4"/><circle cx="12" cy="18" r="2.4"/><path d="M7.4 6h9.2M6.4 8.2l4 7.4M17.6 8.2l-4 7.4"/></svg><span data-i18n="pipeTitle"></span></h2>
+    <p class="small muted" style="margin-bottom:12px" data-i18n="pipeHint"></p>
+    <div class="steps" id="steps"></div>
+    <div class="row">
+      <button class="btn" id="resetBtn" type="button">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 109-9"/><path d="M3 4v5h5"/></svg>
+        <span data-i18n="resetBtn"></span>
+      </button>
+      <span class="small muted" id="pipeSummary"></span>
+    </div>
+  </section>
+
+  <!-- DATA + PROFILES -->
+  <section class="panel">
+    <h2><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/></svg><span data-i18n="dataTitle"></span></h2>
+    <div class="row" style="margin:0 0 12px">
+      <div class="seg" id="viewSeg">
+        <button type="button" data-view="cleaned" class="active" aria-pressed="true" data-i18n="viewCleaned"></button>
+        <button type="button" data-view="original" aria-pressed="false" data-i18n="viewOriginal"></button>
+      </div>
+      <span class="small muted" id="tableNote"></span>
+    </div>
+    <div class="table-scroll"><table id="dataTable"></table></div>
+    <h2 style="margin-top:20px"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M8 11h6M11 8v6"/></svg><span data-i18n="profileTitle"></span></h2>
+    <div class="profiles" id="profiles"></div>
+  </section>
+
+  <!-- EXPORT -->
+  <section class="panel">
+    <h2><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v2a1 1 0 001 1h14a1 1 0 001-1v-2"/></svg><span data-i18n="exportTitle"></span></h2>
+    <div class="row" style="margin-top:0">
+      <button class="btn green" id="exportCsv" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v11m0 0l-4-4m4 4l4-4"/><path d="M4 17v2a1 1 0 001 1h14a1 1 0 001-1v-2"/></svg><span data-i18n="exportCsv"></span></button>
+      <button class="btn" id="exportJson" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 4H7a2 2 0 00-2 2v4a2 2 0 01-2 2 2 2 0 012 2v4a2 2 0 002 2h1M16 4h1a2 2 0 012 2v4a2 2 0 002 2 2 2 0 00-2 2v4a2 2 0 01-2 2h-1"/></svg><span data-i18n="exportJson"></span></button>
+      <button class="btn primary" id="exportPy" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6l-5 6 5 6M16 6l5 6-5 6"/></svg><span data-i18n="exportPy"></span></button>
+      <button class="btn" id="copyPy" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/></svg><span data-i18n="copyPy"></span></button>
+      <span class="small muted" id="exportNote" aria-live="polite"></span>
+    </div>
+    <p class="small muted" style="margin-top:10px" data-i18n="scriptHint"></p>
+    <pre class="script" id="scriptPreview"></pre>
+  </section>
+
+  <!-- LOG -->
+  <section class="panel">
+    <h2><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 4h14v16H5z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span data-i18n="logTitle"></span></h2>
+    <div class="log" id="logList" aria-live="polite"></div>
+  </section>
+
+  <footer><span data-i18n="footer"></span> — <b>المبرمج مرتضى / Programmer Mortada</b></footer>
+</div>
+
+<!-- Sabouna AI -->
+<div id="sabWrap"><button id="sabBtn" type="button" aria-label="Sabouna AI" aria-expanded="false" aria-controls="sabPanel">
+  <span class="eye l"><span class="pupil"></span></span>
+  <span class="eye r"><span class="pupil"></span></span>
+  <span class="badge">AI</span>
+</button></div>
+<div id="sabPanel" role="dialog" aria-label="Sabouna AI" aria-hidden="true">
+  <div class="sab-head">
+    <div class="sab-ball"><span class="eye l"><span class="pupil"></span></span><span class="eye r"><span class="pupil"></span></span></div>
+    <div><b id="sabName">صابونة AI</b><div class="st" data-i18n="sabStatus"></div></div>
+    <button class="sab-close" id="sabClose" type="button" aria-label="close">✕</button>
+  </div>
+  <div id="sabMsgs" aria-live="polite"></div>
+  <div class="sab-quick" id="sabQuick"></div>
+  <div class="sab-input">
+    <input id="sabText" type="text" autocomplete="off">
+    <button class="btn primary" id="sabSend" type="button" data-i18n="send"></button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============ i18n ============ */
+const I18N = {
+ar:{dir:"rtl",title:"استوديو تنظيف البيانات ببايثون",subtitle:"حلّل أي ملف CSV، نظّفه بخطوات قابلة للتكرار، وصدّر البيانات النظيفة + سكربت بايثون يعيد نفس الخطوات — كل الحسابات حقيقية على بياناتك داخل متصفحك.",
+dashTitle:"لوحة التحكم — جودة البيانات",quality:"نقاط الجودة / 100",
+chartMissing:"نسبة القيم المفقودة لكل عمود (بعد التنظيف)",chartTypes:"أنواع الأعمدة",
+dashEmpty:"لا توجد بيانات بعد — ارفع ملف CSV أو الصق بيانات أو جرّب المثال لترى مؤشرات حقيقية محسوبة من بياناتك.",
+inputTitle:"إدخال البيانات (CSV)",dropTitle:"اسحب ملف CSV هنا أو اضغط للاختيار",dropSub:"يُكتشف الفاصل تلقائياً (فاصلة / فاصلة منقوطة / Tab) وتُقرأ الحقول المقتبسة بشكل صحيح. بياناتك لا تغادر جهازك.",
+hasHeader:"الصف الأول عناوين أعمدة",exampleBtn:"تحميل بيانات مثال (للتجربة)",loadPaste:"تحليل البيانات الملصقة",
+pasteHint:"أو الصق محتوى CSV في الصندوق أعلاه ثم اضغط التحليل.",pastePh:"name,age,city\nAli,30,Baghdad\n...",
+pipeTitle:"خطوات التنظيف (Pipeline)",pipeHint:"فعّل أو عطّل أي خطوة — تُطبَّق بالترتيب من الأعلى إلى الأسفل على البيانات الأصلية وتتحدث اللوحة فوراً مع العدد الحقيقي لتأثير كل خطوة.",
+resetBtn:"إعادة تعيين الخطوات",dataTitle:"معاينة البيانات",viewCleaned:"بعد التنظيف",viewOriginal:"الأصلية",
+profileTitle:"ملف كل عمود (إحصائيات حقيقية)",exportTitle:"التصدير",exportCsv:"تنزيل CSV النظيف",
+exportJson:"تنزيل تقرير الجودة JSON",exportPy:"تنزيل سكربت بايثون",copyPy:"نسخ السكربت",
+scriptHint:"السكربت التالي (بايثون 3، مكتبة قياسية فقط) يعيد إنتاج خطوات التنظيف المختارة حالياً على أي ملف CSV:  python3 clean_data.py input.csv -o cleaned.csv",
+logTitle:"سجل الأحداث",footer:"مشروع حقيقي يعمل بالكامل في متصفحك",
+sabStatus:"مساعدك داخل المشروع — اسألني عن بياناتك",send:"إرسال",sabPh:"اسأل صابونة عن المشروع أو بياناتك…",
+rows:"الصفوف",cols:"الأعمدة",missing:"خلايا مفقودة",dup:"صفوف مكررة",outliers:"خلايا شاذة (IQR)",cells:"إجمالي الخلايا",
+before:"قبل",after:"بعد",noData:"لا بيانات",loadFirst:"حمّل بيانات أولاً من قسم الإدخال.",
+formula:"<b>معادلة نقاط الجودة (0–100):</b> الاكتمال 40 نقطة × (1 − نسبة الخلايا المفقودة) + التفرد 25 × (1 − نسبة الصفوف المكررة) + السلامة من الشواذ 20 × (1 − نسبة الخلايا الشاذة من الخلايا الرقمية) + اتساق الأنواع 15 × متوسط (لكل عمود: نسبة خلاياه غير المفقودة المطابقة لنوعه الغالب؛ الأعداد الصحيحة تُحتسب مطابقة لعمود عشري غالب، والعمود النصي النقي اتساقه كامل). إذا لم توجد أي خلية غير مفقودة فالنقاط 0. الشواذ بقاعدة IQR: خارج [Q1−1.5×IQR , Q3+1.5×IQR]. الانحراف المعياري المعروض سكاني (population).",
+tableNote:(a,b)=>"عرض "+fmt(a)+" من "+fmt(b)+" صف (المعاينة محدودة، التنظيف والتصدير على كل الصفوف)",
+ragged:(n)=>"تنبيه: "+fmt(n)+" صف بعدد أعمدة مختلف — تمت تعبئته/قصّه لعرض الجدول.",
+delim:(d,n)=>"تم التحميل: "+fmt(n)+" صف، الفاصل المكتشف: "+d,
+types:{integer:"عدد صحيح",float:"عدد عشري",date:"تاريخ",boolean:"منطقي",text:"نص"},
+pMissing:"مفقود",pUnique:"قيم فريدة",pMin:"الأدنى",pMax:"الأعلى",pMean:"المتوسط",pMedian:"الوسيط",pStd:"الانحراف المعياري (سكاني)",pOut:"شواذ IQR",pTop:"الأكثر تكراراً",
+steps:{
+ trim:["قصّ المسافات الزائدة","إزالة المسافات من بداية ونهاية كل خلية"],
+ dropEmpty:["حذف الصفوف الفارغة","حذف الصفوف التي كل خلاياها فارغة/مفقودة"],
+ stripCurrency:["إزالة رموز العملات والفواصل","$1,200.50 ← 1200.50 — يدعم IQD/USD/EUR/GBP ود.ع والسالب المحاسبي (1,234)"],
+ datesIso:["توحيد التواريخ إلى ISO","أي صيغة شائعة ← YYYY-MM-DD (اتجاه الشرطة المائلة يُستنتج لكل عمود؛ الغامض افتراضياً يوم/شهر/سنة)"],
+ caseNorm:["توحيد حالة الأحرف","تطبيع النصوص: صغيرة / كبيرة / عنوان"],
+ fill:["معالجة القيم المفقودة","وسيط للأرقام + الأكثر تكراراً للنص، أو الأكثر تكراراً، أو صفر، أو حذف الصف"],
+ dedupe:["حذف الصفوف المكررة","إبقاء أول نسخة فقط من كل صف مكرر بالكامل"],
+ dropOutliers:["حذف صفوف القيم الشاذة","حذف أي صف فيه رقم خارج حدود IQR لعموده"]},
+fillOpts:{median:"الوسيط + الأكثر تكراراً",mode:"الأكثر تكراراً",zero:"صفر",drop:"حذف الصف",none:"بدون معالجة"},
+caseOpts:{none:"بدون تغيير",lower:"أحرف صغيرة",upper:"أحرف كبيرة",title:"حالة العنوان"},
+effCells:(n)=>fmt(n)+" خلية تغيّرت",effRows:(n)=>fmt(n)+" صف حُذف",effFilled:(n)=>fmt(n)+" قيمة مُلئت",
+logLoaded:(n,c,d)=>"تم تحميل البيانات: "+fmt(n)+" صف × "+fmt(c)+" عمود (الفاصل: "+d+")",
+logExample:"تم تحميل بيانات المثال التجريبية (بيانات مثال معلّمة بوضوح — الحسابات عليها حقيقية)",
+logPasteErr:"لا توجد بيانات ملصقة لتحليلها",logFileErr:"تعذّرت قراءة الملف",
+logStep:(stepKey,on)=>"خطوة «"+I18N[lang].steps[stepKey][0]+"» "+(on?"فُعّلت":"عُطّلت")+" — أُعيد حساب النتائج",
+logExport:(f)=>"تم تصدير "+f,logCopied:"نُسخ سكربت بايثون إلى الحافظة",logCopyFail:"تعذّر النسخ التلقائي — حدّد السكربت وانسخه يدوياً",
+logReset:"أُعيد تعيين خطوات التنظيف للوضع الافتراضي",logReady:"الاستوديو جاهز — بانتظار بياناتك",
+pipeSummary:(a,b,q1,q2)=>"الصفوف: "+fmt(a)+" ← "+fmt(b)+" | الجودة: "+fmt(q1)+" ← "+fmt(q2),
+quick:["ما هذا المشروع؟","كيف أستخدمه؟","ما معنى نقاط الجودة؟","لخّص بياناتي الحالية","ما أسوأ عمود؟","كيف أصدّر سكربت بايثون؟"],
+sabHello:"أهلاً! أنا صابونة AI 🔴 أشرح لك هذا المشروع وأجيب عن أسئلة حقيقية محسوبة من بياناتك الحالية. جرّب الأسئلة السريعة أو اسألني أي شيء.",
+sabUnavailable:"عذراً، خدمة الأسئلة العامة غير متاحة حالياً. لكن أقدر أجاوبك فوراً عن هذا المشروع وعن بياناتك الحالية — جرّب الأسئلة السريعة.",
+thinking:"صابونة تفكّر",
+sabName:"صابونة AI",closeLabel:"إغلاق المساعد",pasteLabel:"منطقة لصق بيانات CSV",
+sabInputLabel:"اكتب سؤالك لصابونة AI",dropLabel:"رفع ملف CSV — اسحب هنا أو اضغط للاختيار",
+noRows:"لا توجد صفوف بيانات — العناوين فقط أو كل الصفوف حُذفت بالتنظيف.",
+errPasteEmpty:"لا توجد بيانات ملصقة صالحة لتحليلها — الصق محتوى CSV أولاً.",
+errFileEmpty:"الملف فارغ أو بلا بيانات صالحة — لم يُحمَّل شيء منه.",
+errFileRead:"تعذّرت قراءة الملف — جرّب ملفاً آخر.",
+errPrev:" البيانات السابقة ما زالت معروضة كما هي.",
+noticeMulti:"أُسقط أكثر من ملف — استُخدم الملف الأول فقط.",
+noticeNoFile:"لم يُسقط أي ملف — اسحب ملف CSV أو اضغط منطقة الرفع للاختيار.",
+logDupHeaders:(list)=>"عناوين أعمدة مكررة أُعيدت تسميتها: "+(Array.isArray(list)?list.map(r=>r[0]+" ← "+r[1]).join(joinSep()):list),
+logUnclosed:"تنبيه: علامة اقتباس غير مغلقة في البيانات — قد يكون الحقل الأخير ابتلع أسطراً تالية",
+logLarge:(n)=>"ملف كبير: "+fmt(n)+" صف — قد تستغرق المعالجة بعض الوقت",
+logHeaderMode:(on)=>on?"وُضع الصف الأول كعناوين أعمدة وأُعيد تحليل البيانات":"أُلغي اعتبار الصف الأول عناوين وأُعيد تحليل البيانات",
+logMulti:"أُسقط أكثر من ملف — استُخدم الأول فقط",logNoFile:"إسقاط بلا ملف — لم يُحمَّل شيء",
+exampleLabel:"بيانات مثال"},
+en:{dir:"ltr",title:"Python Data Cleaning Studio",subtitle:"Profile any CSV, clean it with a repeatable pipeline, export the cleaned data + a Python script that reproduces the exact steps — every number is really computed from your data in your browser.",
+dashTitle:"Dashboard — Data Quality",quality:"Quality score / 100",
+chartMissing:"Missing % per column (after cleaning)",chartTypes:"Column types",
+dashEmpty:"No data yet — upload a CSV, paste data, or try the example to see real indicators computed from your data.",
+inputTitle:"Data Input (CSV)",dropTitle:"Drop a CSV file here or click to choose",dropSub:"Delimiter auto-detected (comma / semicolon / tab); quoted fields parsed correctly. Your data never leaves your device.",
+hasHeader:"First row is a header",exampleBtn:"Load example data (to try)",loadPaste:"Analyze pasted data",
+pasteHint:"Or paste CSV content in the box above, then click Analyze.",pastePh:"name,age,city\nAli,30,Baghdad\n...",
+pipeTitle:"Cleaning Pipeline",pipeHint:"Toggle any step — steps apply top-to-bottom on the original data and the dashboard updates instantly with each step's real effect count.",
+resetBtn:"Reset steps",dataTitle:"Data Preview",viewCleaned:"After cleaning",viewOriginal:"Original",
+profileTitle:"Column Profiles (real statistics)",exportTitle:"Export",exportCsv:"Download cleaned CSV",
+exportJson:"Download JSON quality report",exportPy:"Download Python script",copyPy:"Copy script",
+scriptHint:"This script (Python 3, standard library only) reproduces the currently selected cleaning steps on any CSV:  python3 clean_data.py input.csv -o cleaned.csv",
+logTitle:"Event Log",footer:"A real project running entirely in your browser",
+sabStatus:"Your in-project assistant — ask about your data",send:"Send",sabPh:"Ask Sabouna about the project or your data…",
+rows:"Rows",cols:"Columns",missing:"Missing cells",dup:"Duplicate rows",outliers:"Outlier cells (IQR)",cells:"Total cells",
+before:"Before",after:"After",noData:"No data",loadFirst:"Load data first from the input section.",
+formula:"<b>Quality score formula (0–100):</b> completeness 40 × (1 − missing-cell ratio) + uniqueness 25 × (1 − duplicate-row ratio) + outlier safety 20 × (1 − outlier cells / numeric cells) + type consistency 15 × average over columns of (share of non-missing cells matching the column dominant type; integers count as matching a float-dominant column, pure text scores full). With zero non-missing cells the score is 0. Outliers use the IQR rule: outside [Q1−1.5×IQR, Q3+1.5×IQR]. Std dev shown is population std.",
+tableNote:(a,b)=>"Showing "+fmt(a)+" of "+fmt(b)+" rows (preview only — cleaning & export use all rows)",
+ragged:(n)=>"Note: "+fmt(n)+" ragged row(s) with a different column count — padded/truncated to table width.",
+delim:(d,n)=>"Loaded: "+fmt(n)+" rows, detected delimiter: "+d,
+types:{integer:"Integer",float:"Float",date:"Date",boolean:"Boolean",text:"Text"},
+pMissing:"Missing",pUnique:"Unique values",pMin:"Min",pMax:"Max",pMean:"Mean",pMedian:"Median",pStd:"Std dev (population)",pOut:"IQR outliers",pTop:"Top values",
+steps:{
+ trim:["Trim whitespace","Remove leading/trailing spaces in every cell"],
+ dropEmpty:["Drop empty rows","Remove rows where every cell is empty/missing"],
+ stripCurrency:["Strip currency & separators","$1,200.50 → 1200.50 — supports IQD/USD/EUR/GBP, د.ع, accounting negatives (1,234)"],
+ datesIso:["Dates to ISO","Common formats → YYYY-MM-DD (slash order inferred per column; ambiguous defaults to DD/MM/YYYY)"],
+ caseNorm:["Normalize text case","lower / UPPER / Title Case for text cells"],
+ fill:["Handle missing values","Median (numeric) + mode (text), mode, zero, or drop the row"],
+ dedupe:["Drop duplicate rows","Keep only the first copy of each fully-duplicated row"],
+ dropOutliers:["Drop outlier rows","Remove rows with a number outside its column's IQR bounds"]},
+fillOpts:{median:"Median + mode",mode:"Mode",zero:"Zero",drop:"Drop row",none:"None"},
+caseOpts:{none:"No change",lower:"lowercase",upper:"UPPERCASE",title:"Title Case"},
+effCells:(n)=>fmt(n)+" cells changed",effRows:(n)=>fmt(n)+" rows removed",effFilled:(n)=>fmt(n)+" values filled",
+logLoaded:(n,c,d)=>"Data loaded: "+fmt(n)+" rows × "+fmt(c)+" columns (delimiter: "+d+")",
+logExample:"Example data loaded (clearly-labelled example — computations on it are real)",
+logPasteErr:"No pasted data to analyze",logFileErr:"Could not read the file",
+logStep:(stepKey,on)=>"Step \""+I18N[lang].steps[stepKey][0]+"\" "+(on?"enabled":"disabled")+" — results recomputed",
+logExport:(f)=>"Exported "+f,logCopied:"Python script copied to clipboard",logCopyFail:"Auto-copy failed — select the script and copy manually",
+logReset:"Cleaning steps reset to defaults",logReady:"Studio ready — waiting for your data",
+pipeSummary:(a,b,q1,q2)=>"Rows: "+fmt(a)+" → "+fmt(b)+" | Quality: "+fmt(q1)+" → "+fmt(q2),
+quick:["What is this project?","How do I use it?","What does the quality score mean?","Summarize my current data","What is the worst column?","How do I export the Python script?"],
+sabHello:"Hi! I'm Sabouna AI 🔴 I explain this project and answer real questions computed from your current data. Try the quick questions or ask me anything.",
+sabUnavailable:"Sorry, the general-questions service is unavailable right now. But I can answer instantly about this project and your current data — try the quick questions.",
+thinking:"Sabouna is thinking",
+sabName:"Sabouna AI",closeLabel:"Close assistant",pasteLabel:"Paste CSV data area",
+sabInputLabel:"Type your question for Sabouna AI",dropLabel:"Upload a CSV file — drop here or click to choose",
+noRows:"No data rows — header only, or every row was removed by cleaning.",
+errPasteEmpty:"No valid pasted data to analyze — paste CSV content first.",
+errFileEmpty:"The file is empty or has no valid data — nothing was loaded from it.",
+errFileRead:"Could not read the file — try another file.",
+errPrev:" Your previous data is still shown unchanged.",
+noticeMulti:"More than one file was dropped — only the first file was used.",
+noticeNoFile:"No file was dropped — drag a CSV file or click the upload zone to choose.",
+logDupHeaders:(list)=>"Duplicate column headers renamed: "+(Array.isArray(list)?list.map(r=>r[0]+" → "+r[1]).join(joinSep()):list),
+logUnclosed:"Warning: unclosed quote in the data — the last field may have swallowed following lines",
+logLarge:(n)=>"Large file: "+fmt(n)+" rows — processing may take a while",
+logHeaderMode:(on)=>on?"First row treated as column headers; data re-parsed":"First row no longer treated as headers; data re-parsed",
+logMulti:"More than one file dropped — only the first was used",logNoFile:"Drop contained no file — nothing loaded",
+exampleLabel:"example data"}
+};
+let lang = "ar";
+try{ const savedLang = localStorage.getItem("pdc-lang"); if(savedLang==="ar"||savedLang==="en") lang = savedLang; }catch(e){}
+const t = () => I18N[lang];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const joinSep = () => lang==="ar" ? "، " : ", ";
+function fmt(n){
+  n = Number(n);
+  const loc = lang==="ar" ? "ar-EG" : "en-US";
+  if(!Number.isFinite(n)) return String(n);
+  if(n!==0 && Math.abs(n)<0.01)
+    return Number(n.toPrecision(3)).toLocaleString(loc,{maximumFractionDigits:10});
+  if(Number.isInteger(n)) return n.toLocaleString(loc);
+  return (Math.round(n*100)/100).toLocaleString(loc,{maximumFractionDigits:2});
+}
+
+/* ============ CSV parsing (real parser: quotes, embedded commas/newlines) ============ */
+function logicalLines(text, limit){
+  limit = limit || 20;
+  const lines=[]; let cur="", inQ=false;
+  for(let i=0;i<text.length && lines.length<limit;i++){
+    const ch=text[i];
+    if(ch==='"'){
+      if(inQ && text[i+1]==='"'){ cur+='""'; i++; }
+      else { inQ=!inQ; cur+=ch; }
+    }else if(ch==="\n" && !inQ){
+      const line=cur.replace(/\r$/,"");
+      if(line.trim()) lines.push(line);
+      cur="";
+    }else cur+=ch;
+  }
+  if(lines.length<limit){
+    const line=cur.replace(/\r$/,"");
+    if(line.trim()) lines.push(line);
+  }
+  return lines;
+}
+function detectDelimiter(text){
+  // Score by per-line consistency: modal field count per line (outside
+  // quotes) over the first 20 logical lines — same algorithm as Python.
+  const lines=logicalLines(text,20);
+  if(!lines.length) return ",";
+  let best=",", bestScore=null;
+  [",",";","\t"].forEach((d,order)=>{
+    const counts=lines.map(line=>{
+      let inQ=false, fields=1;
+      for(let i=0;i<line.length;i++){
+        const ch=line[i];
+        if(ch==='"'){
+          if(inQ && line[i+1]==='"') i++;
+          else inQ=!inQ;
+        }else if(ch===d && !inQ) fields++;
+      }
+      return fields;
+    });
+    const freq={}; counts.forEach(c=>freq[c]=(freq[c]||0)+1);
+    let modal=counts[0];
+    Object.keys(freq).forEach(k=>{
+      const c=Number(k);
+      if(freq[c]>freq[modal] || (freq[c]===freq[modal] && c>modal)) modal=c;
+    });
+    const score=[modal>1?1:0, freq[modal]/lines.length, modal, -order];
+    if(!bestScore || score.some((v,i)=>v!==bestScore[i] &&
+        score.slice(0,i).every((u,j)=>u===bestScore[j]) && v>bestScore[i])){
+      best=d; bestScore=score;
+    }
+  });
+  return best;
+}
+function parseCSV(text, delim){
+  const rows=[]; let row=[], field="", inQ=false;
+  const pushField=()=>{row.push(field);field="";};
+  const pushRow=()=>{pushField();rows.push(row);row=[];};
+  for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(inQ){
+      if(ch==='"'){ if(text[i+1]==='"'){field+='"';i++;} else inQ=false; }
+      else field+=ch;
+    }else if(ch==='"' && field===""){ inQ=true; }
+    else if(ch===delim){ pushField(); }
+    else if(ch==="\r"){ if(text[i+1]==="\n") i++; pushRow(); }
+    else if(ch==="\n"){ pushRow(); }
+    else field+=ch;
+  }
+  if(field!=="" || row.length) pushRow();
+  // drop trailing blank rows (every cell blank)
+  while(rows.length && rows[rows.length-1].every(c=>String(c).trim()==="")) rows.pop();
+  return {rows:rows, unclosed:inQ};
+}
+const PLAIN_NUMBER_RE = /^[+-]?(\d+\.\d*|\.\d+|\d+)([eE][+-]?\d+)?$/;
+function safeExportCell(v){
+  // Neutralize spreadsheet formula injection (plain numbers stay untouched)
+  const s=String(v??"");
+  const stripped=s.replace(/^[\t\r]+/,"");
+  if("=+-@".includes(stripped.charAt(0)) && stripped && !PLAIN_NUMBER_RE.test(s.trim()))
+    return "'"+s;
+  return s;
+}
+function toCSV(headers, rows){
+  const q=v=>{ v=safeExportCell(v); return /[",\n\r]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; };
+  return [headers.map(q).join(",")].concat(rows.map(r=>r.map(q).join(","))).join("\n")+"\n";
+}
+function dedupeHeaders(headers){
+  const used=new Set(), out=[], renames=[];
+  headers.forEach(h=>{
+    if(!used.has(h)){ used.add(h); out.push(h); return; }
+    let k=2;
+    while(used.has(h+"_"+k)) k++;
+    const nw=h+"_"+k;
+    used.add(nw); out.push(nw); renames.push([h,nw]);
+  });
+  return {headers:out, renames:renames};
+}
+
+/* ============ value semantics (mirrors data_cleaner.py) ============ */
+const MISSING = new Set(["","null","none","nan","n/a","na","-","?"]);
+const isMissing = v => v==null || MISSING.has(String(v).trim().toLowerCase());
+const MONTHS = {jan:1,january:1,feb:2,february:2,mar:3,march:3,apr:4,april:4,
+  may:5,jun:6,june:6,jul:7,july:7,aug:8,august:8,sep:9,sept:9,september:9,
+  oct:10,october:10,nov:11,november:11,dec:12,december:12};
+function normalizeDigits(s){
+  return String(s).replace(/[٠-٩۰-۹٫٬]/g, ch=>{
+    if(ch==="٫") return ".";
+    if(ch==="٬") return ",";
+    const code=ch.charCodeAt(0);
+    return String(code>=0x6F0 ? code-0x6F0 : code-0x660);
+  });
+}
+function numericCore(s){
+  const m=s.match(/^([+-]?)(\d{1,3}(?:,\d{3})+)(\.\d*)?$/);
+  if(m) return m[1]+m[2].replace(/,/g,"")+(m[3]||"");
+  return PLAIN_NUMBER_RE.test(s) ? s : null;
+}
+const CURRENCY_TOKEN = "(?:[$€£¥]|IQD|USD|EUR|GBP|د\\.ع\\.?)";
+function parseMoneyOrPlain(v){
+  let s=normalizeDigits(String(v).trim());
+  if(!s) return null;
+  if(PLAIN_NUMBER_RE.test(s)){
+    const value=parseFloat(s);
+    return Number.isFinite(value)?{value:value,plain:s,isMoney:false}:null;
+  }
+  let accounting=false;
+  if(s.length>2 && s.startsWith("(") && s.endsWith(")")){
+    accounting=true;
+    s=s.slice(1,-1).trim();
+    if(s[0]==="+"||s[0]==="-") return null;
+  }
+  let plain=null, isMoney=accounting, m;
+  if(m=s.match(new RegExp("^([+-]?)\\s*("+CURRENCY_TOKEN+")\\s*([+-]?)([\\s\\S]+)$","i"))){
+    if(m[1] && m[3]) return null;
+    const core=numericCore(m[4].trim());
+    if(core===null || /e/i.test(core)) return null;
+    const sign=m[1]||m[3];
+    if(core[0]==="+"||core[0]==="-"){
+      if(sign) return null;
+      plain=core;
+    }else plain=sign+core;
+    isMoney=true;
+  }else if(m=s.match(new RegExp("^([\\s\\S]+?)\\s*("+CURRENCY_TOKEN+")$","i"))){
+    const core=numericCore(m[1].trim());
+    if(core===null || /e/i.test(core)) return null;
+    plain=core; isMoney=true;
+  }else{
+    plain=numericCore(s);
+    if(plain===null) return null;
+    isMoney=isMoney || s.includes(",");
+  }
+  const value=parseFloat(plain);
+  if(!Number.isFinite(value)) return null;
+  if(accounting){
+    const neg=-Math.abs(value);
+    plain=plain.replace(/^[+-]/,"");
+    if(neg!==0) plain="-"+plain;
+    return {value:neg, plain:plain, isMoney:true};
+  }
+  return {value:value, plain:plain, isMoney:isMoney};
+}
+function parseNumber(v){
+  const p=parseMoneyOrPlain(v);
+  return p ? p.value : null;
+}
+function stripCurrencyValue(v){
+  const p=parseMoneyOrPlain(v);
+  return (p && p.isMoney) ? p.plain : null;
+}
+function validYmd(y,mo,d){
+  if(mo<1||mo>12) return false;
+  const leap=(y%4===0 && y%100!==0) || y%400===0;
+  const days=[31,leap?29:28,31,30,31,30,31,31,30,31,30,31];
+  return d>=1 && d<=days[mo-1];
+}
+function parseDate(v, slashOrder){
+  const s=normalizeDigits(String(v).trim());
+  let y,mo,d,m;
+  if(m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*(Z|[+-]\d{2}(?::?\d{2})?)?)?$/)){
+    y=+m[1]; mo=+m[2]; d=+m[3];
+    if(m[4]!==undefined){
+      const hh=+m[4], mm=+m[5], ss=m[6]?+m[6]:0;
+      if(hh>23||mm>59||ss>59) return null;
+      const off=m[7];
+      if(off && off!=="Z"){
+        const digits=off.slice(1).replace(":","");
+        if(+digits.slice(0,2)>23 || (digits.length>2 && +digits.slice(2)>59)) return null;
+      }
+    }
+  }
+  else if(m=s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/)){
+    const a=+m[1], b=+m[2]; y=+m[3];
+    if(slashOrder==="DMY"){ d=a; mo=b; }
+    else if(slashOrder==="MDY"){ mo=a; d=b; }
+    else if(a>12){ d=a; mo=b; }
+    else if(b>12){ mo=a; d=b; }
+    else { d=a; mo=b; } // DD/MM/YYYY default
+  }
+  else if(m=s.match(/^([A-Za-z]+)\.?\s+(\d{1,2}),?\s+(\d{4})$/)){
+    mo=MONTHS[m[1].toLowerCase()]; d=+m[2]; y=+m[3]; if(!mo) return null;
+  }
+  else if(m=s.match(/^(\d{1,2})\s+([A-Za-z]+)\.?,?\s+(\d{4})$/)){
+    d=+m[1]; mo=MONTHS[m[2].toLowerCase()]; y=+m[3]; if(!mo) return null;
+  }
+  else return null;
+  if(!validYmd(y,mo,d)) return null;
+  return String(y).padStart(4,"0")+"-"+String(mo).padStart(2,"0")+"-"+String(d).padStart(2,"0");
+}
+function slashOrderFor(values){
+  let proof=null;
+  for(const v of values){
+    if(isMissing(v)) continue;
+    const m=normalizeDigits(String(v).trim()).match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+    if(!m) continue;
+    const a=+m[1], b=+m[2];
+    const found=(a>12&&b<=12)?"DMY":((b>12&&a<=12)?"MDY":null);
+    if(found){
+      if(proof && proof!==found) return null; // conflicting: per-cell
+      proof=found;
+    }
+  }
+  return proof || "DMY";
+}
+function cellKind(v){
+  const s=normalizeDigits(String(v).trim());
+  if(["true","false","yes","no"].includes(s.toLowerCase())) return "boolean";
+  if(/^[+-]?\d+$/.test(s) && parseNumber(s)!==null) return "integer";
+  if(s && (/[0-9]/.test(s[0]) || "+-($€£¥".includes(s[0]) ||
+      /^(IQD|USD|EUR|GBP|د\.ع)/i.test(s))){
+    if(parseNumber(s)!==null) return "float";
+  }
+  if(/\d/.test(s) && (s.includes("-")||s.includes("/")||s.includes(" "))){
+    if(parseDate(s)) return "date";
+  }
+  return "text";
+}
+function inferType(values){
+  const vals=values.filter(v=>!isMissing(v));
+  if(!vals.length) return {type:"text",consistency:0};
+  const kinds={}; vals.forEach(v=>{const k=cellKind(v);kinds[k]=(kinds[k]||0)+1;});
+  const n=vals.length, r=k=>(kinds[k]||0)/n;
+  const share={boolean:r("boolean"),date:r("date"),integer:r("integer"),
+    float:r("integer")+r("float"),text:r("text")};
+  const consistency=Math.max(share.boolean,share.date,share.integer,share.float,share.text);
+  for(const tname of ["boolean","date","integer","float"])
+    if(share[tname]>=0.8) return {type:tname,consistency:consistency};
+  return {type:"text",consistency:consistency};
+}
+const numericValues = values => values.filter(v=>!isMissing(v)).map(parseNumber).filter(x=>x!==null);
+function quantile(sorted,p){
+  const pos=(sorted.length-1)*p, lo=Math.floor(pos), hi=Math.ceil(pos);
+  return lo===hi ? sorted[lo] : sorted[lo]+(sorted[hi]-sorted[lo])*(pos-lo);
+}
+function iqrBounds(nums){
+  if(nums.length<4) return null;
+  const s=[...nums].sort((a,b)=>a-b), q1=quantile(s,.25), q3=quantile(s,.75), iqr=q3-q1;
+  return [q1-1.5*iqr, q3+1.5*iqr];
+}
+const median = nums => { const s=[...nums].sort((a,b)=>a-b); return s.length?quantile(s,.5):0; };
+function mode(values){
+  const c=new Map(); values.forEach(v=>c.set(v,(c.get(v)||0)+1));
+  let best="",bn=-1; c.forEach((n,v)=>{if(n>bn){bn=n;best=v;}});
+  return best;
+}
+function titleCase(s){
+  // One shared algorithm: lowercase all, capitalize first letter of each
+  // word (words separated by space or hyphen only).
+  return String(s).toLowerCase().split(/([ \-])/).map(part=>{
+    if(part===" "||part==="-"||part==="") return part;
+    const chars=[...part];
+    const i=chars.findIndex(ch=>/\p{L}/u.test(ch));
+    if(i>=0) chars[i]=chars[i].toUpperCase();
+    return chars.join("");
+  }).join("");
+}
+function formatMedian(x){
+  const r=Math.round(x*1e6)/1e6;
+  return r===0 ? "0" : String(r);
+}
+const roundHalfUp=(x,digits)=>Math.round(x*Math.pow(10,digits))/Math.pow(10,digits);
+
+/* ============ profiling + quality score ============ */
+function profile(headers, rows){
+  const cols=[]; let totalMissing=0,totalOutliers=0,numericCells=0,nonMissingCells=0;
+  const consist=[];
+  headers.forEach((h,j)=>{
+    const values=rows.map(r=>r[j]);
+    const missing=values.filter(isMissing).length; totalMissing+=missing;
+    nonMissingCells+=values.length-missing;
+    const inferred=inferType(values), type=inferred.type;
+    if(values.length-missing>0) consist.push(inferred.consistency);
+    const col={name:h,type:type,missing:missing,
+      missingPct:rows.length?roundHalfUp(100*missing/rows.length,2):0,
+      unique:new Set(values.filter(v=>!isMissing(v)).map(v=>String(v).trim())).size};
+    if(type==="integer"||type==="float"){
+      const nums=numericValues(values); numericCells+=nums.length;
+      const b=iqrBounds(nums);
+      col.outliers=b?nums.filter(x=>x<b[0]||x>b[1]).length:0; totalOutliers+=col.outliers;
+      if(nums.length){
+        const mean=nums.reduce((a,x)=>a+x,0)/nums.length;
+        let mn=nums[0], mx=nums[0];
+        for(const x of nums){ if(x<mn)mn=x; if(x>mx)mx=x; }
+        col.min=mn; col.max=mx; col.mean=roundHalfUp(mean,4);
+        col.median=median(nums);
+        col.std=nums.length>1?roundHalfUp(Math.sqrt(nums.reduce((a,x)=>a+(x-mean)**2,0)/nums.length),4):0;
+      }
+    }else{
+      const c=new Map(), firstSeen=new Map();
+      values.filter(v=>!isMissing(v)).forEach(v=>{
+        const k=String(v).trim();
+        if(!c.has(k)) firstSeen.set(k,firstSeen.size);
+        c.set(k,(c.get(k)||0)+1);
+      });
+      col.top=[...c.entries()]
+        .sort((a,b)=>b[1]-a[1] || firstSeen.get(a[0])-firstSeen.get(b[0]))
+        .slice(0,5).map(([value,count])=>({value:value,count:count}));
+    }
+    cols.push(col);
+  });
+  const seen=new Set(); let dupes=0;
+  rows.forEach(r=>{const k=JSON.stringify(r); if(seen.has(k))dupes++; seen.add(k);});
+  const cells=rows.length*headers.length;
+  const missingRatio=cells?totalMissing/cells:0;
+  const dupRatio=rows.length?dupes/rows.length:0;
+  const outlierRatio=numericCells?Math.min(1,totalOutliers/numericCells):0;
+  const consistScore=consist.length?consist.reduce((a,x)=>a+x,0)/consist.length:0;
+  const quality=(!rows.length||nonMissingCells===0)?0
+    :roundHalfUp(40*(1-missingRatio)+25*(1-dupRatio)+20*(1-outlierRatio)+15*consistScore,1);
+  return {rows:rows.length,columns:headers.length,missingCells:totalMissing,
+    missingPct:roundHalfUp(100*missingRatio,2),duplicateRows:dupes,
+    outlierCells:totalOutliers,qualityScore:quality,columnProfiles:cols};
+}
+
+/* ============ cleaning pipeline ============ */
+const STEP_ORDER=["trim","dropEmpty","stripCurrency","datesIso","caseNorm","fill","dedupe","dropOutliers"];
+const DEFAULTS={trim:true,dropEmpty:true,stripCurrency:true,datesIso:true,caseNorm:"none",fill:"median",dedupe:true,dropOutliers:false};
+let state={headers:[],rows:[],delimiter:",",ragged:0,loaded:false,view:"cleaned",
+  steps:{...DEFAULTS},effects:{},cleaned:[],before:null,after:null,
+  rawText:"",sourceLabel:"",sourceKind:"",datasetId:0,beforeCache:null,beforeCacheFor:-1};
+
+function runPipeline(){
+  if(!state.loaded){state.cleaned=[];state.before=state.after=null;state.effects={};return;}
+  const H=state.headers, S=state.steps, eff={};
+  let rows=state.rows.map(r=>[...r]);
+  if(S.trim){let n=0;rows.forEach(r=>r.forEach((v,j)=>{if(v!==v.trim()){r[j]=v.trim();n++;}}));eff.trim={cells:n};}
+  if(S.dropEmpty){const b=rows.length;rows=rows.filter(r=>r.some(v=>!isMissing(v)));eff.dropEmpty={rows:b-rows.length};}
+  if(S.stripCurrency){let n=0;rows.forEach(r=>r.forEach((v,j)=>{
+    const plain=stripCurrencyValue(v);
+    if(plain!==null && plain!==v){r[j]=plain;n++;}
+  }));eff.stripCurrency={cells:n};}
+  if(S.datesIso){let n=0;H.forEach((_,j)=>{
+    const values=rows.map(r=>r[j]);
+    if(inferType(values).type!=="date")return;
+    const order=slashOrderFor(values);
+    rows.forEach(r=>{if(!isMissing(r[j])){const iso=parseDate(r[j],order);if(iso&&iso!==r[j].trim()){r[j]=iso;n++;}}});
+  });eff.datesIso={cells:n};}
+  if(S.caseNorm!=="none"){let n=0;
+    const fn={lower:s=>s.toLowerCase(),upper:s=>s.toUpperCase(),title:titleCase}[S.caseNorm];
+    rows.forEach(r=>r.forEach((v,j)=>{if(/\p{L}/u.test(v)&&cellKind(v)==="text"){const nv=fn(v);if(nv!==v){r[j]=nv;n++;}}}));
+    eff.caseNorm={cells:n};}
+  if(S.fill!=="none"){
+    if(S.fill==="drop"){const b=rows.length;rows=rows.filter(r=>r.every(v=>!isMissing(v)));eff.fill={rows:b-rows.length};}
+    else{let n=0;H.forEach((_,j)=>{
+      const values=rows.map(r=>r[j]);
+      const present=values.filter(v=>!isMissing(v)).map(v=>String(v).trim());
+      if(!present.length) return; // all-missing column fills nothing
+      const type=inferType(values).type; let fillVal;
+      if(S.fill==="zero") fillVal="0";
+      else if(S.fill==="median"&&(type==="integer"||type==="float")){
+        const nums=numericValues(values);
+        fillVal=nums.length?formatMedian(median(nums)):mode(present);
+      }else fillVal=mode(present);
+      rows.forEach(r=>{if(isMissing(r[j])){r[j]=fillVal;n++;}});
+    });eff.fill={cells:n,filled:true};}
+  }
+  if(S.dedupe){const seen=new Set(),kept=[];
+    rows.forEach(r=>{const k=JSON.stringify(r);if(!seen.has(k)){seen.add(k);kept.push(r);}});
+    eff.dedupe={rows:rows.length-kept.length};rows=kept;}
+  if(S.dropOutliers){
+    const bounds={};
+    H.forEach((_,j)=>{const type=inferType(rows.map(r=>r[j])).type;
+      if(type==="integer"||type==="float"){const b=iqrBounds(numericValues(rows.map(r=>r[j])));if(b)bounds[j]=b;}});
+    const kept=rows.filter(r=>!Object.entries(bounds).some(([j,b])=>{
+      const num=isMissing(r[j])?null:parseNumber(r[j]); return num!==null&&(num<b[0]||num>b[1]);}));
+    eff.dropOutliers={rows:rows.length-kept.length};rows=kept;}
+  state.cleaned=rows; state.effects=eff;
+  if(state.beforeCache && state.beforeCacheFor===state.datasetId){
+    state.before=state.beforeCache;
+  }else{
+    state.before=profile(H,state.rows);
+    state.beforeCache=state.before;
+    state.beforeCacheFor=state.datasetId;
+  }
+  state.after=profile(H,rows);
+}
+
+/* ============ generated Python script (reproduces selected steps) ============ */
+function generateScript(){
+  const S=state.steps;
+  const cfg={trim:!!S.trim,drop_empty_rows:!!S.dropEmpty,strip_currency:!!S.stripCurrency,
+    dates_iso:!!S.datesIso,case:S.caseNorm,fill:S.fill,dedupe:!!S.dedupe,
+    drop_outliers:!!S.dropOutliers,no_header:!$("headerChk").checked};
+  return `#!/usr/bin/env python3
+"""Generated by Python Data Cleaning Studio - المبرمج مرتضى / Programmer Mortada
+Reproduces the cleaning steps selected in the studio on any CSV file
+(including the header / no-header choice made in the studio).
+Usage: python3 clean_data.py input.csv -o cleaned.csv
+Python 3 standard library only. Currency codes (IQD/USD/EUR/GBP/د.ع),
+accounting negatives and Arabic-Indic digits are understood; exported
+formula-like cells are prefixed with a single quote for spreadsheet safety."""
+import argparse, csv, io, math, re, statistics, sys
+from collections import Counter
+from decimal import Decimal
+
+STEPS = ${JSON.stringify(cfg).replace(/:true/g,":True").replace(/:false/g,":False")}
+# === SHARED CORE START (identical in CLI and generated script) ===
+MISSING = {"", "null", "none", "nan", "n/a", "na", "-", "?"}
+BOOLS = {"true", "false", "yes", "no"}
+MONTHS = {}
+for _i, (_abbr, _full) in enumerate([
+        ("jan", "january"), ("feb", "february"), ("mar", "march"),
+        ("apr", "april"), ("may", "may"), ("jun", "june"),
+        ("jul", "july"), ("aug", "august"), ("sep", "september"),
+        ("oct", "october"), ("nov", "november"), ("dec", "december")]):
+    MONTHS[_abbr] = _i + 1
+    MONTHS[_full] = _i + 1
+MONTHS["sept"] = 9
+_DIGIT_MAP = {}
+for _i in range(10):
+    _DIGIT_MAP[chr(0x660 + _i)] = str(_i)   # Arabic-Indic ٠-٩
+    _DIGIT_MAP[chr(0x6F0 + _i)] = str(_i)   # Extended Arabic-Indic ۰-۹
+_DIGIT_MAP["٫"] = "."   # Arabic decimal separator
+_DIGIT_MAP["٬"] = ","   # Arabic thousands separator
+_CURRENCY_TOKEN = r"(?:[$€£¥]|IQD|USD|EUR|GBP|د\\.ع\\.?)"
+_PLAIN_NUMBER_RE = re.compile(r"^[+-]?(\\d+\\.\\d*|\\.\\d+|\\d+)([eE][+-]?\\d+)?$")
+
+
+def normalize_digits(s):
+    return "".join(_DIGIT_MAP.get(ch, ch) for ch in str(s))
+
+
+def is_missing(v):
+    return v is None or str(v).strip().lower() in MISSING
+
+
+def _numeric_core(s):
+    """Validate a numeric core; commas only as strict thousands grouping.
+    Return the plain string (commas removed) or None."""
+    m = re.match(r"^([+-]?)(\\d{1,3}(?:,\\d{3})+)(\\.\\d*)?$", s)
+    if m:
+        return m[1] + m[2].replace(",", "") + (m[3] or "")
+    if _PLAIN_NUMBER_RE.match(s):
+        return s
+    return None
+
+
+def _parse_money_or_plain(s):
+    """Return (value, plain_string, is_currency_or_grouped) or None.
+    Handles +5, $1,200.50, 5000 IQD, د.ع, accounting (1,234) / ($1,200).
+    Malformed grouping ($12,34) and non-finite values (1e999) are rejected."""
+    s = normalize_digits(str(s).strip())
+    if not s:
+        return None
+    if _PLAIN_NUMBER_RE.match(s):
+        value = float(s)
+        return (value, s, False) if math.isfinite(value) else None
+    accounting = False
+    if len(s) > 2 and s.startswith("(") and s.endswith(")"):
+        accounting = True
+        s = s[1:-1].strip()
+        if s[:1] in ("+", "-"):
+            return None
+    plain = None
+    is_money = accounting
+    m = re.match(r"^([+-]?)\\s*(" + _CURRENCY_TOKEN + r")\\s*([+-]?)(.+)$",
+                 s, re.IGNORECASE)
+    if m:
+        if m[1] and m[3]:
+            return None
+        core = _numeric_core(m[4].strip())
+        if core is None or "e" in core.lower():
+            return None
+        sign = m[1] or m[3]
+        if core[:1] in ("+", "-"):
+            if sign:
+                return None
+            plain = core
+        else:
+            plain = sign + core
+        is_money = True
+    else:
+        m = re.match(r"^(.+?)\\s*(" + _CURRENCY_TOKEN + r")$", s, re.IGNORECASE)
+        if m:
+            core = _numeric_core(m[1].strip())
+            if core is None or "e" in core.lower():
+                return None
+            plain = core
+            is_money = True
+        else:
+            plain = _numeric_core(s)
+            if plain is None:
+                return None
+            is_money = is_money or ("," in s)
+    try:
+        value = float(plain)
+    except (ValueError, OverflowError):
+        return None
+    if not math.isfinite(value):
+        return None
+    if accounting:
+        value = -abs(value)
+        plain = plain.lstrip("+-")
+        plain = ("-" + plain) if value != 0 else plain
+    return value, plain, is_money
+
+
+def parse_number(v):
+    """Return float for numeric / currency / thousands-separated cells, else None."""
+    parsed = _parse_money_or_plain(v)
+    return parsed[0] if parsed else None
+
+
+def strip_currency_value(v):
+    """Plain-number string for currency/grouped/accounting cells, else None."""
+    parsed = _parse_money_or_plain(v)
+    if parsed and parsed[2]:
+        return parsed[1]
+    return None
+
+
+def _valid_ymd(y, mo, d):
+    if not (1 <= mo <= 12):
+        return False
+    leap = (y % 4 == 0 and y % 100 != 0) or y % 400 == 0
+    days = [31, 29 if leap else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+    return 1 <= d <= days[mo - 1]
+
+
+def parse_date(v, slash_order=None):
+    """Parse common date formats -> 'YYYY-MM-DD' (zero-padded) or None.
+    Slash dates: slash_order 'DMY'/'MDY' when inferred per column; otherwise
+    a part > 12 decides, ambiguous defaults to DD/MM/YYYY. A timestamp suffix
+    must be a valid time (optional Z/offset); month names must match exactly."""
+    s = normalize_digits(str(v).strip())
+    m = re.match(r"^(\\d{4})-(\\d{1,2})-(\\d{1,2})(?:[T ](\\d{2}):(\\d{2})"
+                 r"(?::(\\d{2})(?:\\.\\d+)?)?\\s*"
+                 r"(Z|[+-]\\d{2}(?::?\\d{2})?)?)?$", s)
+    if m:
+        y, mo, d = int(m[1]), int(m[2]), int(m[3])
+        if m[4] is not None:
+            hh, mm = int(m[4]), int(m[5])
+            ss = int(m[6]) if m[6] else 0
+            if hh > 23 or mm > 59 or ss > 59:
+                return None
+            off = m[7]
+            if off and off != "Z":
+                digits = off[1:].replace(":", "")
+                if int(digits[:2]) > 23 or (len(digits) > 2 and int(digits[2:]) > 59):
+                    return None
+    else:
+        m = re.match(r"^(\\d{1,2})[/-](\\d{1,2})[/-](\\d{4})$", s)
+        if m:
+            a, b, y = int(m[1]), int(m[2]), int(m[3])
+            if slash_order == "DMY":
+                d, mo = a, b
+            elif slash_order == "MDY":
+                mo, d = a, b
+            elif a > 12:
+                d, mo = a, b
+            elif b > 12:
+                mo, d = a, b
+            else:
+                d, mo = a, b  # DD/MM/YYYY default
+        else:
+            m = re.match(r"^([A-Za-z]+)\\.?\\s+(\\d{1,2}),?\\s+(\\d{4})$", s)
+            if m and m[1].lower() in MONTHS:
+                mo, d, y = MONTHS[m[1].lower()], int(m[2]), int(m[3])
+            else:
+                m = re.match(r"^(\\d{1,2})\\s+([A-Za-z]+)\\.?,?\\s+(\\d{4})$", s)
+                if m and m[2].lower() in MONTHS:
+                    d, mo, y = int(m[1]), MONTHS[m[2].lower()], int(m[3])
+                else:
+                    return None
+    if not _valid_ymd(y, mo, d):
+        return None
+    return "%04d-%02d-%02d" % (y, mo, d)
+
+
+def cell_kind(v):
+    s = normalize_digits(str(v).strip())
+    if s.lower() in BOOLS:
+        return "boolean"
+    if re.match(r"^[+-]?\\d+$", s) and parse_number(s) is not None:
+        return "integer"
+    # fast path: only attempt numeric/date parsing when the shape can match
+    if s and (s[0].isdigit() or s[0] in "+-($€£¥"
+              or re.match(r"(?i)(IQD|USD|EUR|GBP|د\\.ع)", s)):
+        if parse_number(s) is not None:
+            return "float"
+    if any(ch.isdigit() for ch in s) and ("-" in s or "/" in s or " " in s):
+        if parse_date(s):
+            return "date"
+    return "text"
+
+
+def infer_type(values):
+    """Infer column type (structured type wins at >=80% of non-missing cells)
+    and consistency = dominant-type share of non-missing cells, where
+    integers count as matching a float-dominant column. Pure text = 1.0."""
+    vals = [v for v in values if not is_missing(v)]
+    if not vals:
+        return "text", 0.0
+    kinds = Counter(cell_kind(v) for v in vals)
+    n = len(vals)
+    share = {k: kinds[k] / n for k in ("boolean", "date", "integer", "text")}
+    share["float"] = (kinds["integer"] + kinds["float"]) / n
+    consistency = max(share.values())
+    for t in ("boolean", "date", "integer", "float"):
+        if share[t] >= 0.8:
+            return t, consistency
+    return "text", consistency
+
+
+def numeric_values(values):
+    out = []
+    for v in values:
+        if not is_missing(v):
+            num = parse_number(v)
+            if num is not None:
+                out.append(num)
+    return out
+
+
+def iqr_bounds(nums):
+    if len(nums) < 4:
+        return None
+    s = sorted(nums)
+
+    def q(p):
+        pos = (len(s) - 1) * p
+        lo, hi = math.floor(pos), math.ceil(pos)
+        return s[lo] if lo == hi else s[lo] + (s[hi] - s[lo]) * (pos - lo)
+
+    q1, q3 = q(0.25), q(0.75)
+    iqr = q3 - q1
+    return q1 - 1.5 * iqr, q3 + 1.5 * iqr
+
+
+def round_half_up(x, digits):
+    factor = 10 ** digits
+    return math.floor(x * factor + 0.5) / factor
+
+
+def format_median(x):
+    """Median fill formatting identical to the web UI: round to 6 decimals
+    (half-up), plain decimal notation (1234567.5 stays 1234567.5)."""
+    r = math.floor(x * 1e6 + 0.5) / 1e6
+    if r == 0:
+        return "0"
+    if abs(r) >= 1e21:
+        return repr(r)
+    return format(Decimal(repr(r)).normalize(), "f")
+
+
+def title_case(s):
+    """One shared algorithm: lowercase everything, then capitalize the first
+    letter of each word (words separated by space or hyphen only)."""
+    lowered = str(s).lower()
+    parts = re.split(r"([ \\-])", lowered)
+    out = []
+    for part in parts:
+        if part in (" ", "-") or part == "":
+            out.append(part)
+            continue
+        chars = list(part)
+        for i, ch in enumerate(chars):
+            if ch.isalpha():
+                chars[i] = ch.upper()
+                break
+        out.append("".join(chars))
+    return "".join(out)
+
+
+def mode_value(values):
+    counts = {}
+    order = []
+    for v in values:
+        if v not in counts:
+            counts[v] = 0
+            order.append(v)
+        counts[v] += 1
+    best, best_n = "", -1
+    for v in order:
+        if counts[v] > best_n:
+            best, best_n = v, counts[v]
+    return best
+
+
+def top_values(values, limit=5):
+    counts = {}
+    order = []
+    for v in values:
+        if v not in counts:
+            counts[v] = 0
+            order.append(v)
+        counts[v] += 1
+    first_seen = {v: i for i, v in enumerate(order)}
+    ranked = sorted(order, key=lambda v: (-counts[v], first_seen[v]))
+    return [{"value": v, "count": counts[v]} for v in ranked[:limit]]
+
+
+def profile(headers, rows):
+    cols = []
+    total_missing = 0
+    total_outliers = 0
+    numeric_cells = 0
+    non_missing_cells = 0
+    consistency = []
+    for j, h in enumerate(headers):
+        values = [r[j] for r in rows]
+        missing = sum(1 for v in values if is_missing(v))
+        total_missing += missing
+        non_missing_cells += len(values) - missing
+        ctype, consist = infer_type(values)
+        if len(values) - missing > 0:
+            consistency.append(consist)
+        col = {
+            "name": h, "type": ctype,
+            "missing": missing,
+            "missing_pct": round_half_up(100 * missing / len(rows), 2) if rows else 0,
+            "unique": len({str(v).strip() for v in values if not is_missing(v)}),
+        }
+        if ctype in ("integer", "float"):
+            nums = numeric_values(values)
+            numeric_cells += len(nums)
+            bounds = iqr_bounds(nums)
+            outliers = sum(1 for x in nums if bounds and (x < bounds[0] or x > bounds[1]))
+            total_outliers += outliers
+            if nums:
+                col.update({
+                    "min": min(nums), "max": max(nums),
+                    "mean": round_half_up(statistics.fmean(nums), 4),
+                    "median": statistics.median(nums),
+                    # population standard deviation
+                    "std": round_half_up(statistics.pstdev(nums), 4) if len(nums) > 1 else 0,
+                    "outliers": outliers,
+                })
+        else:
+            col["top_values"] = top_values(
+                [str(v).strip() for v in values if not is_missing(v)])
+        cols.append(col)
+    seen, dupes = set(), 0
+    for r in rows:
+        key = tuple(r)
+        if key in seen:
+            dupes += 1
+        seen.add(key)
+    cells = len(rows) * len(headers)
+    missing_ratio = total_missing / cells if cells else 0
+    dup_ratio = dupes / len(rows) if rows else 0
+    outlier_ratio = min(1.0, total_outliers / numeric_cells) if numeric_cells else 0
+    consist_score = statistics.fmean(consistency) if consistency else 0
+    # Quality score (0-100): completeness 40 + uniqueness 25 + outliers 20
+    # + type consistency 15 (dominant-type share per column, averaged).
+    if not rows or non_missing_cells == 0:
+        quality = 0
+    else:
+        quality = round_half_up(
+            40 * (1 - missing_ratio) + 25 * (1 - dup_ratio)
+            + 20 * (1 - outlier_ratio) + 15 * consist_score, 1)
+    return {
+        "rows": len(rows), "columns": len(headers),
+        "missing_cells": total_missing,
+        "missing_pct": round_half_up(100 * missing_ratio, 2),
+        "duplicate_rows": dupes, "outlier_cells": total_outliers,
+        "quality_score": quality, "column_profiles": cols,
+    }
+
+
+def _slash_order(values):
+    """Infer slash-date order for a column: a first part > 12 proves DD/MM,
+    a second part > 12 proves MM/DD; ambiguous-only defaults to DD/MM."""
+    proof = None
+    for v in values:
+        if is_missing(v):
+            continue
+        m = re.match(r"^(\\d{1,2})[/-](\\d{1,2})[/-](\\d{4})$",
+                     normalize_digits(str(v).strip()))
+        if not m:
+            continue
+        a, b = int(m[1]), int(m[2])
+        found = "DMY" if a > 12 >= b else ("MDY" if b > 12 >= a else None)
+        if found:
+            if proof and proof != found:
+                return None  # conflicting proofs: decide per cell
+            proof = found
+    return proof or "DMY"
+
+
+def clean_rows(headers, rows, opts):
+    """Apply the selected pipeline steps in fixed order; return (rows, effects).
+    opts keys: trim, drop_empty_rows, strip_currency, dates_iso, case, fill,
+    dedupe, drop_outliers."""
+    rows = [list(r) for r in rows]
+    effects = []
+
+    if opts.get("trim"):
+        n = 0
+        for r in rows:
+            for j, v in enumerate(r):
+                if v != v.strip():
+                    r[j] = v.strip()
+                    n += 1
+        effects.append({"step": "trim", "cells_changed": n})
+
+    if opts.get("drop_empty_rows"):
+        before = len(rows)
+        rows = [r for r in rows if any(not is_missing(v) for v in r)]
+        effects.append({"step": "drop_empty_rows", "rows_removed": before - len(rows)})
+
+    if opts.get("strip_currency"):
+        n = 0
+        for r in rows:
+            for j, v in enumerate(r):
+                plain = strip_currency_value(v)
+                if plain is not None and plain != v:
+                    r[j] = plain
+                    n += 1
+        effects.append({"step": "strip_currency", "cells_changed": n})
+
+    if opts.get("dates_iso"):
+        n = 0
+        for j in range(len(headers)):
+            values = [r[j] for r in rows]
+            ctype, _ = infer_type(values)
+            if ctype != "date":
+                continue
+            order = _slash_order(values)
+            for r in rows:
+                iso = parse_date(r[j], order) if not is_missing(r[j]) else None
+                if iso and iso != r[j].strip():
+                    r[j] = iso
+                    n += 1
+        effects.append({"step": "dates_iso", "cells_changed": n})
+
+    if opts.get("case", "none") != "none":
+        n = 0
+        fn = {"lower": str.lower, "upper": str.upper,
+              "title": title_case}[opts["case"]]
+        for r in rows:
+            for j, v in enumerate(r):
+                if any(ch.isalpha() for ch in v) and cell_kind(v) == "text":
+                    new = fn(v)
+                    if new != v:
+                        r[j] = new
+                        n += 1
+        effects.append({"step": "case_" + opts["case"], "cells_changed": n})
+
+    if opts.get("fill", "none") != "none":
+        if opts["fill"] == "drop":
+            before = len(rows)
+            rows = [r for r in rows if all(not is_missing(v) for v in r)]
+            effects.append({"step": "fill_drop_rows",
+                            "rows_removed": before - len(rows)})
+        else:
+            n = 0
+            for j in range(len(headers)):
+                values = [r[j] for r in rows]
+                present = [str(v).strip() for v in values if not is_missing(v)]
+                if not present:
+                    continue  # all-missing column: fills nothing, counts 0
+                ctype, _ = infer_type(values)
+                if opts["fill"] == "zero":
+                    fill = "0"
+                elif opts["fill"] == "median" and ctype in ("integer", "float"):
+                    nums = numeric_values(values)
+                    fill = format_median(statistics.median(nums)) if nums \\
+                        else mode_value(present)
+                else:  # mode (and median fallback for non-numeric)
+                    fill = mode_value(present)
+                for r in rows:
+                    if is_missing(r[j]):
+                        r[j] = fill
+                        n += 1
+            effects.append({"step": "fill_" + opts["fill"], "cells_changed": n})
+
+    if opts.get("dedupe"):
+        seen, kept = set(), []
+        for r in rows:
+            key = tuple(r)
+            if key not in seen:
+                seen.add(key)
+                kept.append(r)
+        effects.append({"step": "dedupe", "rows_removed": len(rows) - len(kept)})
+        rows = kept
+
+    if opts.get("drop_outliers"):
+        bounds = {}
+        for j in range(len(headers)):
+            ctype, _ = infer_type([r[j] for r in rows])
+            if ctype in ("integer", "float"):
+                b = iqr_bounds(numeric_values([r[j] for r in rows]))
+                if b:
+                    bounds[j] = b
+        kept = []
+        for r in rows:
+            bad = False
+            for j, (lo, hi) in bounds.items():
+                num = parse_number(r[j]) if not is_missing(r[j]) else None
+                if num is not None and (num < lo or num > hi):
+                    bad = True
+                    break
+            if not bad:
+                kept.append(r)
+        effects.append({"step": "drop_outliers",
+                        "rows_removed": len(rows) - len(kept)})
+        rows = kept
+
+    return rows, effects
+
+
+def _logical_lines(text, limit=20):
+    """First (limit) non-empty lines, respecting quoted newlines."""
+    lines, cur, in_q = [], [], False
+    i = 0
+    while i < len(text) and len(lines) < limit:
+        ch = text[i]
+        if ch == '"':
+            if in_q and i + 1 < len(text) and text[i + 1] == '"':
+                cur.append('""')
+                i += 2
+                continue
+            in_q = not in_q
+            cur.append(ch)
+        elif ch == "\\n" and not in_q:
+            line = "".join(cur).rstrip("\\r")
+            if line.strip():
+                lines.append(line)
+            cur = []
+        else:
+            cur.append(ch)
+        i += 1
+    if len(lines) < limit:
+        line = "".join(cur).rstrip("\\r")
+        if line.strip():
+            lines.append(line)
+    return lines
+
+
+def detect_delimiter(text):
+    """Score each candidate by per-line consistency: the modal field count
+    per line (outside quotes) and how many of the first 20 lines match it."""
+    lines = _logical_lines(text, 20)
+    if not lines:
+        return ","
+    best, best_score = ",", None
+    for order, d in enumerate((",", ";", "\\t")):
+        counts = []
+        for line in lines:
+            in_q, fields, i = False, 1, 0
+            while i < len(line):
+                ch = line[i]
+                if ch == '"':
+                    if in_q and i + 1 < len(line) and line[i + 1] == '"':
+                        i += 1
+                    else:
+                        in_q = not in_q
+                elif ch == d and not in_q:
+                    fields += 1
+                i += 1
+            counts.append(fields)
+        freq = Counter(counts)
+        modal = max(freq, key=lambda c: (freq[c], c))
+        consistency = freq[modal] / len(lines)
+        score = (1 if modal > 1 else 0, consistency, modal, -order)
+        if best_score is None or score > best_score:
+            best, best_score = d, score
+    return best
+
+
+def has_unclosed_quote(text, delim):
+    in_q, field_start, i = False, True, 0
+    while i < len(text):
+        ch = text[i]
+        if in_q:
+            if ch == '"':
+                if i + 1 < len(text) and text[i + 1] == '"':
+                    i += 1
+                else:
+                    in_q = False
+        elif ch == '"' and field_start:
+            in_q, field_start = True, False
+        elif ch == delim or ch in "\\r\\n":
+            field_start = True
+        else:
+            field_start = False
+        i += 1
+    return in_q
+
+
+def dedupe_headers(headers):
+    """Rename duplicate headers name_2, name_3, ... ; return (headers, renames)."""
+    used, out, renames = set(), [], []
+    for h in headers:
+        if h not in used:
+            used.add(h)
+            out.append(h)
+            continue
+        k = 2
+        while "%s_%d" % (h, k) in used:
+            k += 1
+        new = "%s_%d" % (h, k)
+        used.add(new)
+        out.append(new)
+        renames.append((h, new))
+    return out, renames
+
+
+def parse_input(text, no_header=False):
+    """Parse CSV text -> dict(headers, rows, delimiter, ragged, warnings,
+    renamed_headers). Raises ValueError on effectively-empty input."""
+    if text is None or not str(text).strip():
+        raise ValueError("empty input")
+    text = str(text).lstrip("\\ufeff")
+    delim = detect_delimiter(text)
+    raw = list(csv.reader(io.StringIO(text), delimiter=delim))
+    while raw and all(str(c).strip() == "" for c in raw[-1]):
+        raw.pop()  # trailing blank rows
+    if not raw:
+        raise ValueError("empty input")
+    warnings = []
+    if has_unclosed_quote(text, delim):
+        warnings.append("unclosed_quote")
+    if no_header:
+        width = 0
+        for r in raw:
+            width = max(width, len(r))
+        headers = ["column_%d" % (i + 1) for i in range(width)]
+        data, renamed = raw, []
+    else:
+        headers = [str(h).strip() or "column_%d" % (i + 1)
+                   for i, h in enumerate(raw[0])]
+        headers, renamed = dedupe_headers(headers)
+        data = raw[1:]
+    ragged = sum(1 for r in data if len(r) != len(headers))
+    rows = [(list(r) + [""] * len(headers))[:len(headers)] for r in data]
+    return {"headers": headers, "rows": rows, "delimiter": delim,
+            "ragged": ragged, "warnings": warnings,
+            "renamed_headers": renamed}
+
+
+def safe_export_cell(v):
+    """Neutralize spreadsheet formula injection: prefix ' to cells starting
+    with = + - @ (after optional leading tab/CR), unless a plain number."""
+    s = "" if v is None else str(v)
+    stripped = s.lstrip("\\t\\r")
+    if stripped[:1] in ("=", "+", "-", "@") and not _PLAIN_NUMBER_RE.match(s.strip()):
+        return "'" + s
+    return s
+
+
+def write_csv(path, headers, rows):
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow([safe_export_cell(h) for h in headers])
+        for r in rows:
+            w.writerow([safe_export_cell(c) for c in r])
+# === SHARED CORE END ===
+
+def main():
+    p = argparse.ArgumentParser(description="Clean a CSV (generated script) - "
+                                "المبرمج مرتضى / Programmer Mortada")
+    p.add_argument("input")
+    p.add_argument("-o", "--output", default="cleaned.csv")
+    args = p.parse_args()
+    try:
+        with open(args.input, newline="", encoding="utf-8-sig") as f:
+            text = f.read()
+    except UnicodeDecodeError:
+        print("Error: %s is not valid UTF-8 text." % args.input, file=sys.stderr)
+        return 1
+    except OSError as e:
+        print("Error: cannot read %s: %s" % (args.input, e), file=sys.stderr)
+        return 1
+    try:
+        parsed = parse_input(text, no_header=STEPS["no_header"])
+    except ValueError:
+        print("Error: input file is empty (no data rows or header).",
+              file=sys.stderr)
+        return 1
+    except csv.Error as e:
+        print("Error: could not parse %s as CSV: %s" % (args.input, e),
+              file=sys.stderr)
+        return 1
+    headers, rows = parsed["headers"], parsed["rows"]
+    if "unclosed_quote" in parsed["warnings"]:
+        print("Warning: input contains an unclosed quote; the last field may "
+              "have swallowed following lines.")
+    for old, new in parsed["renamed_headers"]:
+        print("Note: duplicate header %r renamed to %r." % (old, new))
+    before = profile(headers, rows)
+    cleaned, effects = clean_rows(headers, rows, STEPS)
+    after = profile(headers, cleaned)
+    try:
+        write_csv(args.output, headers, cleaned)
+    except OSError as e:
+        print("Error: cannot write output %s: %s" % (args.output, e),
+              file=sys.stderr)
+        return 1
+    print("Rows: %d -> %d | quality %s -> %s/100 | written to %s" % (
+        len(rows), len(cleaned), before["quality_score"],
+        after["quality_score"], args.output))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+`;
+}
+
+/* ============ rendering ============ */
+const ICONS={
+ rows:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+ cols:'<path d="M6 4v16M12 4v16M18 4v16"/>',
+ missing:'<circle cx="12" cy="12" r="9" stroke-dasharray="4 3"/><path d="M12 8v5M12 16.5v.5"/>',
+ dup:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V6a2 2 0 012-2h10"/>',
+ outliers:'<path d="M4 19L9 12l4 3 7-9"/><circle cx="20" cy="6" r="2"/>',
+ cells:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16M15 4v16"/>',
+ trim:'<path d="M5 4v16M19 4v16M9 12h6m0 0l-2-2m2 2l-2 2"/>',
+ dropEmpty:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+ stripCurrency:'<circle cx="12" cy="12" r="9"/><path d="M12 6v12M15.5 8.5c-.7-1-2-1.4-3.5-1.4-2 0-3.4 1-3.4 2.4 0 3.4 7 1.7 7 4.6 0 1.4-1.6 2.4-3.6 2.4-1.6 0-3-.6-3.7-1.6"/>',
+ datesIso:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15h3"/>',
+ caseNorm:'<path d="M5 19L10 5l5 14M6.8 14h6.4M16 19v-8m0 0l-2.5 2.5M16 11l2.5 2.5"/>',
+ fill:'<path d="M12 3l6 9a6.5 6.5 0 11-12 0z"/>',
+ dedupe:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V6a2 2 0 012-2h10M12 12l4 4m0-4l-4 4"/>',
+ dropOutliers:'<path d="M4 19L9 12l4 3 7-9"/><path d="M17 3l4 4m0-4l-4 4"/>'
+};
+const icon=(name,cls)=>'<svg class="'+(cls||"ic")+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[name]||"")+"</svg>";
+const TYPE_COLORS={integer:"#22d3ee",float:"#a78bfa",date:"#34d399",boolean:"#fbbf24",text:"#fb7185"};
+
+const prevMetricValues={};
+function animateNum(el,to,suffix,fromVal){
+  suffix=suffix||"";
+  const from=(fromVal!==undefined&&fromVal!==null)?fromVal:parseFloat(el.dataset.v||"0");
+  const start=performance.now(), dur=650;
+  el.dataset.v=to;
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches){el.textContent=fmt(to)+suffix;return;}
+  const tick=now=>{
+    const p=Math.min(1,(now-start)/dur), e=1-Math.pow(1-p,3);
+    el.textContent=fmt(Math.round((from+(to-from)*e)*10)/10)+suffix;
+    if(p<1 && parseFloat(el.dataset.v)===to) requestAnimationFrame(tick);
+    else el.textContent=fmt(to)+suffix;
+  };
+  requestAnimationFrame(tick);
+}
+function animateBars(){
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    document.querySelectorAll("[data-w]").forEach(el=>{ el.style.width=el.dataset.w+"%"; });
+    document.querySelectorAll("[data-dash]").forEach(el=>el.setAttribute("stroke-dasharray",el.dataset.dash));
+  }));
+}
+
+function renderDashboard(){
+  const L=t(), has=state.loaded, B=state.before, A=state.after;
+  const hasRows=has && A.rows>0;
+  $("dashEmpty").style.display=has?"none":"block";
+  const q=has?A.qualityScore:0;
+  const arc=$("gaugeArc"), C=276.5;
+  arc.style.strokeDashoffset=String(C*(1-q/100));
+  arc.style.stroke=q>=80?"#34d399":q>=55?"#fbbf24":"#fb7185";
+  animateNum($("gaugeNum"),q);
+  const arrow=lang==="ar"?"←":"→";
+  $("qualityBA").textContent=has?(L.before+": "+fmt(B.qualityScore)+" "+arrow+" "+L.after+": "+fmt(A.qualityScore)):"";
+  const metric=(key,ic,label,val,suffix,beforeVal,deltaMode)=>{
+    let delta="";
+    if(has && beforeVal!==undefined && beforeVal!==val){
+      const diff=Math.round((val-beforeVal)*100)/100;
+      let cls="info";
+      if(deltaMode==="lower") cls=diff<0?"good":"bad";
+      else if(deltaMode==="higher") cls=diff>0?"good":"bad";
+      delta='<div class="delta '+cls+'">'+L.before+": "+fmt(beforeVal)+suffix+" ("+(diff>0?"+":"")+fmt(diff)+")</div>";
+    }else if(has){delta='<div class="delta flat">'+L.before+": "+fmt(beforeVal)+suffix+"</div>";}
+    const prev=prevMetricValues[key];
+    return '<div class="metric">'+icon(ic)+'<div class="val" data-mk="'+key+'" data-mv="'+val+'" data-ms="'+(suffix||"")+'">'+fmt(prev===undefined?0:prev)+'</div><div class="lab">'+label+"</div>"+delta+"</div>";
+  };
+  $("metrics").innerHTML=
+    metric("rows","rows",L.rows,has?A.rows:0,"",has?B.rows:0,"info")+
+    metric("cols","cols",L.cols,has?A.columns:0,"",has?B.columns:0,"info")+
+    metric("missing","missing",L.missing+" ("+(has?fmt(A.missingPct):0)+"%)",has?A.missingCells:0,"",has?B.missingCells:0,"lower")+
+    metric("dup","dup",L.dup,has?A.duplicateRows:0,"",has?B.duplicateRows:0,"lower")+
+    metric("outliers","outliers",L.outliers,has?A.outlierCells:0,"",has?B.outlierCells:0,"lower")+
+    metric("cells","cells",L.cells,has?A.rows*A.columns:0,"",has?B.rows*B.columns:0,"info");
+  document.querySelectorAll("[data-mv]").forEach(el=>{
+    const val=parseFloat(el.dataset.mv);
+    animateNum(el,val,el.dataset.ms,prevMetricValues[el.dataset.mk]);
+    prevMetricValues[el.dataset.mk]=val;
+  });
+  // missing bars (after cleaning); honest no-data when there are no rows
+  $("barsChart").innerHTML=hasRows?A.columnProfiles.map(c=>
+    '<div class="bar-row"><span class="bar-name" title="'+esc(c.name)+'">'+esc(c.name)+'</span>'+
+    '<span class="bar-track"><span class="bar-fill" data-w="'+Math.min(100,c.missingPct)+'" style="display:block;width:0%"></span></span>'+
+    "<span>"+fmt(Math.round(c.missingPct*10)/10)+"%</span></div>").join("")
+    :'<div class="empty-note">'+L.noData+"</div>";
+  // type donut (after cleaning)
+  const counts={}; if(hasRows)A.columnProfiles.forEach(c=>counts[c.type]=(counts[c.type]||0)+1);
+  const total=hasRows?A.columns:0, R=46, CIRC=2*Math.PI*R; let off=0, segs="";
+  Object.entries(counts).forEach(([type,n])=>{
+    const frac=total?n/total:0;
+    segs+='<circle class="donut-seg" cx="60" cy="60" r="'+R+'" fill="none" stroke="'+TYPE_COLORS[type]+
+      '" stroke-width="17" stroke-dasharray="0 '+CIRC+'" data-dash="'+(frac*CIRC)+" "+CIRC+
+      '" stroke-dashoffset="'+(-off*CIRC)+'" transform="rotate(-90 60 60)"/>';
+    off+=frac;
+  });
+  $("donutSvg").innerHTML=(hasRows?segs:'<circle cx="60" cy="60" r="'+R+'" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="17"/>')+
+    '<text x="60" y="66" text-anchor="middle" fill="currentColor" font-size="21" font-weight="800">'+esc(fmt(total))+"</text>";
+  $("donutLegend").innerHTML=hasRows?Object.entries(counts).map(([type,n])=>
+    '<div><span class="dot" style="background:'+TYPE_COLORS[type]+'"></span>'+L.types[type]+" — "+fmt(n)+"</div>").join("")
+    :'<div class="muted">'+L.noData+"</div>";
+  $("formulaBox").innerHTML=L.formula;
+  $("pipeSummary").textContent=has?L.pipeSummary(B.rows,A.rows,B.qualityScore,A.qualityScore):"";
+  animateBars();
+}
+
+function renderSteps(){
+  const L=t(), S=state.steps;
+  const active=document.activeElement;
+  const focusSel=(active&&active.dataset&&active.dataset.step)?'[data-step="'+active.dataset.step+'"]'
+    :((active&&active.dataset&&active.dataset.stepSelect)?'[data-step-select="'+active.dataset.stepSelect+'"]':null);
+  $("steps").innerHTML=STEP_ORDER.map(key=>{
+    const [name,desc]=L.steps[key];
+    const isSelect=(key==="fill"||key==="caseNorm");
+    const on=isSelect?S[key]!=="none":!!S[key];
+    const eff=state.effects[key];
+    let effTxt="";
+    if(state.loaded && eff){
+      const n=eff.rows!==undefined?eff.rows:eff.cells;
+      effTxt=eff.filled?L.effFilled(n):(eff.rows!==undefined?L.effRows(n):L.effCells(n));
+    }
+    let control;
+    if(key==="fill") control='<select id="step-fill" data-step-select="fill" aria-label="'+esc(name)+'">'+
+      Object.entries(L.fillOpts).map(([v,lab])=>'<option value="'+v+'"'+(S.fill===v?" selected":"")+">"+lab+"</option>").join("")+"</select>";
+    else if(key==="caseNorm") control='<select id="step-caseNorm" data-step-select="caseNorm" aria-label="'+esc(name)+'">'+
+      Object.entries(L.caseOpts).map(([v,lab])=>'<option value="'+v+'"'+(S.caseNorm===v?" selected":"")+">"+lab+"</option>").join("")+"</select>";
+    else control='<input type="checkbox" id="step-'+key+'" data-step="'+key+'"'+(S[key]?" checked":"")+' aria-label="'+esc(name)+'">';
+    return '<div class="step'+(on?" on":"")+'">'+icon(key)+
+      '<label class="grow" for="step-'+key+'"><span class="name">'+esc(name)+'</span><span class="desc">'+esc(desc)+"</span></label>"+
+      (effTxt?'<span class="effect'+((eff.rows??eff.cells)===0?" zero":"")+'">'+esc(effTxt)+"</span>":"")+
+      control+"</div>";
+  }).join("");
+  document.querySelectorAll("[data-step]").forEach(cb=>cb.addEventListener("change",()=>{
+    state.steps[cb.dataset.step]=cb.checked;
+    clearExportNote();
+    log("logStep",[cb.dataset.step,cb.checked]);
+    refresh();
+  }));
+  document.querySelectorAll("[data-step-select]").forEach(sel=>sel.addEventListener("change",()=>{
+    state.steps[sel.dataset.stepSelect]=sel.value;
+    clearExportNote();
+    log("logStep",[sel.dataset.stepSelect,sel.value!=="none"]);
+    refresh();
+  }));
+  if(focusSel){
+    const el=document.querySelector(focusSel);
+    if(el && document.activeElement!==el) el.focus({preventScroll:true});
+  }
+}
+
+function renderTableAndProfiles(){
+  const L=t();
+  const rows=state.view==="cleaned"?state.cleaned:state.rows;
+  const prof=state.view==="cleaned"?state.after:state.before;
+  document.querySelectorAll("#viewSeg button").forEach(b=>{
+    b.classList.toggle("active",b.dataset.view===state.view);
+    b.setAttribute("aria-pressed",b.dataset.view===state.view?"true":"false");
+  });
+  const table=$("dataTable");
+  if(!state.loaded){
+    table.classList.add("empty-table");
+    table.innerHTML='<tbody><tr><td class="muted empty-cell">'+esc(L.dashEmpty)+"</td></tr></tbody>";
+    $("profiles").innerHTML='<div class="empty-note">'+L.noData+"</div>";
+    $("tableNote").textContent=""; return;
+  }
+  const shown=rows.slice(0,50);
+  $("tableNote").textContent=L.tableNote(shown.length,rows.length)+(state.ragged?" "+L.ragged(state.ragged):"");
+  table.classList.toggle("empty-table",rows.length===0);
+  table.innerHTML="<thead><tr>"+state.headers.map(h=>'<th scope="col">'+esc(h)+"</th>").join("")+"</tr></thead><tbody>"+
+    (rows.length?shown.map(r=>"<tr>"+r.map(v=>isMissing(v)?'<td class="miss">∅</td>':"<td title=\""+esc(v)+'">'+esc(v)+"</td>").join("")+"</tr>").join("")
+      :'<tr><td class="muted empty-cell" colspan="'+Math.max(1,state.headers.length)+'">'+esc(L.noRows)+"</td></tr>")+
+    "</tbody>";
+  $("profiles").innerHTML=prof.columnProfiles.map((c,i)=>{
+    let body;
+    if(prof.rows===0){
+      body="<dt>"+L.noData+"</dt><dd>—</dd>";
+    }else{
+      body='<dt>'+L.pMissing+'</dt><dd>'+fmt(c.missing)+" ("+fmt(Math.round(c.missingPct*10)/10)+"%)</dd>"+
+        "<dt>"+L.pUnique+"</dt><dd>"+fmt(c.unique)+"</dd>";
+      if(c.mean!==undefined){
+        body+="<dt>"+L.pMin+"</dt><dd>"+fmt(c.min)+"</dd><dt>"+L.pMax+"</dt><dd>"+fmt(c.max)+"</dd>"+
+          "<dt>"+L.pMean+"</dt><dd>"+fmt(c.mean)+"</dd><dt>"+L.pMedian+"</dt><dd>"+fmt(c.median)+"</dd>"+
+          "<dt>"+L.pStd+"</dt><dd>"+fmt(c.std)+"</dd><dt>"+L.pOut+"</dt><dd>"+fmt(c.outliers)+"</dd>";
+      }else if(c.top&&c.top.length){
+        body+="<dt>"+L.pTop+"</dt><dd>"+c.top.map(x=>esc(x.value)+" ("+fmt(x.count)+")").join(joinSep())+"</dd>";
+      }
+    }
+    return '<article class="pcard" style="animation-delay:'+(Math.min(i,10)*0.05)+'s"><h4><span>'+esc(c.name)+
+      '</span><span class="type-badge" style="background:'+TYPE_COLORS[c.type]+'">'+L.types[c.type]+"</span></h4>"+
+      '<dl>'+body+'</dl><div class="mini-bar"><div class="mini-fill" data-w="'+Math.min(100,c.missingPct)+'" style="width:0%"></div></div></article>';
+  }).join("");
+  animateBars();
+}
+
+function renderScript(){ $("scriptPreview").textContent=generateScript(); }
+
+/* ============ log (stored as key+params so language switch re-renders) ============ */
+const logEntries=[];
+function log(key,params){
+  logEntries.unshift({time:Date.now(),key:key,params:params||[]});
+  if(logEntries.length>40) logEntries.length=40;
+  renderLog(true);
+}
+function renderLog(animateNewest){
+  $("logList").innerHTML=logEntries.map((e,idx)=>{
+    const v=t()[e.key];
+    const msg=(typeof v==="function")?v.apply(null,e.params):(v||e.key);
+    const time=new Date(e.time).toLocaleTimeString(lang==="ar"?"ar-EG":"en-GB");
+    return '<div'+(animateNewest&&idx===0?' class="new"':"")+"><time>"+esc(time)+"</time>"+esc(msg)+"</div>";
+  }).join("");
+}
+let exportNoteState=null;
+function renderExportNote(){
+  if(!exportNoteState){ $("exportNote").textContent=""; return; }
+  const v=t()[exportNoteState.key];
+  $("exportNote").textContent=(typeof v==="function")?v.apply(null,exportNoteState.params):(v||"");
+}
+function setExportNote(key,params){ exportNoteState={key:key,params:params||[]}; renderExportNote(); }
+function clearExportNote(){ exportNoteState=null; renderExportNote(); }
+let inputErrorState=null;
+function renderInputError(){
+  const el=$("inputError");
+  if(!inputErrorState){ el.textContent=""; el.classList.remove("show"); return; }
+  el.textContent=(t()[inputErrorState.key]||"")+(inputErrorState.prev?t().errPrev:"");
+  el.classList.add("show");
+}
+function setInputError(key,prev){ inputErrorState={key:key,prev:!!prev}; renderInputError(); }
+function clearInputError(){ inputErrorState=null; renderInputError(); }
+function renderFileInfo(){
+  if(!state.loaded){ $("fileInfo").textContent=""; return; }
+  const dName=state.delimiter==="\t"?"Tab":state.delimiter;
+  const label=state.sourceLabel==="__example__"?t().exampleLabel:state.sourceLabel;
+  $("fileInfo").textContent=(label?label+" — ":"")+t().delim(dName,state.rows.length);
+}
+
+/* ============ data loading ============ */
+function loadData(text, sourceLabel, sourceKind, opts){
+  opts=opts||{};
+  const failKey=sourceKind==="file"?"errFileEmpty":"errPasteEmpty";
+  if(!text || !String(text).trim()){
+    setInputError(failKey,state.loaded);
+    log(sourceKind==="file"?"logFileErr":"logPasteErr");
+    return false;
+  }
+  const cleanText=String(text).replace(/^\uFEFF/,"");
+  const delim=detectDelimiter(cleanText);
+  const parsed=parseCSV(cleanText,delim);
+  const raw=parsed.rows;
+  if(!raw.length){
+    setInputError(failKey,state.loaded);
+    log(sourceKind==="file"?"logFileErr":"logPasteErr");
+    return false;
+  }
+  let headers, data, renames=[];
+  if($("headerChk").checked){
+    const base=raw[0].map((h,i)=>String(h).trim()||("column_"+(i+1)));
+    const dd=dedupeHeaders(base);
+    headers=dd.headers; renames=dd.renames;
+    data=raw.slice(1);
+  }else{
+    let w=0;
+    for(const r of raw) if(r.length>w) w=r.length;
+    headers=Array.from({length:w},(_,i)=>"column_"+(i+1));
+    data=raw;
+  }
+  state.ragged=data.filter(r=>r.length!==headers.length).length;
+  state.headers=headers;
+  state.rows=data.map(r=>{const c=[...r];while(c.length<headers.length)c.push("");return c.slice(0,headers.length);});
+  state.delimiter=delim; state.loaded=true; state.view="cleaned";
+  state.rawText=String(text); state.sourceLabel=sourceLabel||"";
+  state.sourceKind=sourceKind||"paste";
+  state.datasetId++; state.beforeCache=null; state.beforeCacheFor=-1;
+  clearExportNote();
+  if(opts.noticeKey) setInputError(opts.noticeKey,false);
+  else clearInputError();
+  renderFileInfo();
+  const dName=delim==="\t"?"Tab":delim;
+  log("logLoaded",[state.rows.length,headers.length,dName]);
+  if(renames.length) log("logDupHeaders",[renames]);
+  if(parsed.unclosed) log("logUnclosed");
+  if(state.rows.length>50000) log("logLarge",[state.rows.length]);
+  refresh();
+  return true;
+}
+const EXAMPLE_CSV=[
+"name,age,city,salary,joined,active",
+"  ahmed ali ,30,Baghdad,\"$1,200.50\",15/03/2024,true",
+"SARA OMAR,25,basra,\"$950\",2024-01-20,yes",
+"  ahmed ali ,30,Baghdad,\"$1,200.50\",15/03/2024,true",
+'"Smith, John",41,Erbil,"$2,300",Jan 5 2025,true',
+"layla hassan,,Baghdad,,02/11/2023,no",
+"OMAR KHALID,35,Mosul,\"$1,750.25\",2023-08-14,true",
+"noor ali,29,basra,NA,20/06/2024,yes",
+"yusuf sami,52,Baghdad,\"$3,100\",2022-12-01,true",
+"huda karim,27,Erbil,\"$880\",05/05/2025,no",
+"ali nasser,250,Baghdad,\"$1,050\",2024-09-09,true",
+"mariam zaid,33,mosul,\"$1,420\",11/02/2024,yes",
+",,,,,",
+"karim adel,38,BAGHDAD,\"$1,990.75\",2024-04-18,true",
+"sara omar,25,Basra,\"$950\",20/01/2024,yes",
+"zainab rafi,31,Erbil,,2025-02-27,true",
+"tariq aziz,45,Baghdad,\"$2,640\",30/10/2023,no"
+].join("\n");
+
+/* ============ exports ============ */
+function download(name, content, type){
+  const blob=new Blob([content],{type:type||"text/plain;charset=utf-8"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+  log("logExport",[name]);
+}
+function guardData(){ if(!state.loaded){ setExportNote("loadFirst"); return false; } clearExportNote(); return true; }
+
+/* ============ Sabouna AI assistant ============ */
+// Only general questions + server replies live here. Local Q&A computed from
+// the user's data is NEVER added, so it can never be sent to the server.
+let sabGeneralHistory=[];
+function sabAdd(text, who){
+  const div=document.createElement("div");
+  div.className="msg "+who; div.textContent=text;
+  const box=$("sabMsgs");
+  box.appendChild(div);
+  while(box.children.length>60) box.removeChild(box.firstChild);
+  box.scrollTop=box.scrollHeight;
+  return div;
+}
+function dataSummary(){
+  const ar=lang==="ar", arrow=ar?"←":"→";
+  if(!state.loaded) return ar
+    ?"لسا ما حمّلت أي بيانات. ارفع CSV أو الصق بيانات أو اضغط «تحميل بيانات مثال» وبعدها ألخّص لك أرقامك الحقيقية."
+    :"You haven't loaded any data yet. Upload a CSV, paste data, or load the example and I'll summarize your real numbers.";
+  const B=state.before,A=state.after;
+  const worst=[...A.columnProfiles].sort((a,b)=>b.missingPct-a.missingPct)[0];
+  const active=STEP_ORDER.filter(k=>k==="fill"||k==="caseNorm"?state.steps[k]!=="none":state.steps[k])
+    .map(k=>t().steps[k][0]).join(joinSep())||"—";
+  const worstLine=(!worst||worst.missingPct===0)
+    ?(ar?"لا توجد قيم مفقودة متبقية بعد التنظيف في أي عمود.":"No missing values remain after cleaning in any column.")
+    :(ar?"أكثر عمود فيه فقدان بعد التنظيف: «"+worst.name+"» بنسبة "+fmt(Math.round(worst.missingPct*10)/10)+"%."
+      :"Column with most missing after cleaning: \""+worst.name+"\" at "+fmt(Math.round(worst.missingPct*10)/10)+"%.");
+  return ar
+    ?"بياناتك الحالية (محسوبة فعلياً): "+fmt(B.rows)+" صف × "+fmt(B.columns)+" عمود قبل التنظيف، و"+fmt(A.rows)+" صف بعده.\n"+
+     "نقاط الجودة: "+fmt(B.qualityScore)+" "+arrow+" "+fmt(A.qualityScore)+" / 100.\n"+
+     "الخلايا المفقودة: "+fmt(B.missingCells)+" "+arrow+" "+fmt(A.missingCells)+" | الصفوف المكررة: "+fmt(B.duplicateRows)+" "+arrow+" "+fmt(A.duplicateRows)+
+     " | الخلايا الشاذة: "+fmt(B.outlierCells)+" "+arrow+" "+fmt(A.outlierCells)+".\n"+
+     worstLine+"\nالخطوات المفعّلة الآن: "+active+"."
+    :"Your current data (really computed): "+fmt(B.rows)+" rows × "+fmt(B.columns)+" columns before cleaning, "+fmt(A.rows)+" rows after.\n"+
+     "Quality score: "+fmt(B.qualityScore)+" "+arrow+" "+fmt(A.qualityScore)+" / 100.\n"+
+     "Missing cells: "+fmt(B.missingCells)+" "+arrow+" "+fmt(A.missingCells)+" | duplicate rows: "+fmt(B.duplicateRows)+" "+arrow+" "+fmt(A.duplicateRows)+
+     " | outlier cells: "+fmt(B.outlierCells)+" "+arrow+" "+fmt(A.outlierCells)+".\n"+
+     worstLine+"\nActive steps now: "+active+".";
+}
+function normalizeQ(q){
+  return String(q).toLowerCase()
+    .replace(/[ً-ٰٟـ]/g,"")
+    .replace(/[إأآٱ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي")
+    .replace(/ؤ/g,"و").replace(/ئ/g,"ي");
+}
+function localAnswer(qRaw){
+  const q=normalizeQ(qRaw).trim(), ar=lang==="ar", arrow=ar?"←":"→";
+  const has=(...ws)=>ws.some(w=>q.includes(w));
+  const effText=key=>{
+    if(!state.loaded||!state.effects[key]) return "";
+    const e=state.effects[key], n=e.rows!==undefined?e.rows:e.cells;
+    const txt=e.filled?t().effFilled(n):(e.rows!==undefined?t().effRows(n):t().effCells(n));
+    return ar?" التأثير الحالي على بياناتك: "+txt+".":" Current effect on your data: "+txt+".";
+  };
+  // identity
+  if(has("من صنعك","من صانعك","من طورك","من عملك","من انشاك","who made you","who created you","who developed you","your maker","your creator"))
+    return ar?"أنا صابونة AI 🔴 وصنعني وطوّرني المبرمج مرتضى."
+      :"I'm Sabouna AI 🔴, made and developed by Programmer Mortada (المبرمج مرتضى).";
+  if(has("ما اسمك","اسمك ايه","اسمك شنو","شنو اسمك","what is your name","who are you","من انت"))
+    return ar?"اسمي صابونة AI 🔴 مساعدك داخل هذا المشروع، من صنع المبرمج مرتضى."
+      :"My name is Sabouna AI 🔴, your assistant inside this project, made by Programmer Mortada.";
+  // greeting: whole-message only, word-boundary safe (never hijacks a question)
+  if(/^(hi|hey|hello|مرحبا|هلا|سلام|السلام عليكم|اهلا|اهلين)[\s!.,؟?]*$/.test(q))
+    return ar?"هلا بيك! أنا صابونة AI 🔴 اسألني عن المشروع أو عن بياناتك الحالية، أو اضغط سؤالاً سريعاً."
+      :"Hello! I'm Sabouna AI 🔴 Ask me about the project or your current data, or tap a quick question.";
+  // how-to / explanations take precedence over "my data" summary
+  if(has("انواع الاعمده","نوع كل عمود","انواع البيانات","نوع العمود","column types","types of columns","what type","inferred type"))
+    return state.loaded
+      ?(ar?"أنواع أعمدتك المستنتجة من بياناتك الحالية: ":"Your column types inferred from your current data: ")+
+        state.after.columnProfiles.map(c=>c.name+" ("+t().types[c.type]+")").join(joinSep())+"."
+      :(ar?"يُستنتج نوع كل عمود من خلاياه: عدد صحيح، عدد عشري، تاريخ، منطقي، أو نص — النوع المنظّم يفوز إذا طابق 80% على الأقل من الخلايا غير المفقودة. حمّل بيانات لأخبرك بأنواع أعمدتك فعلياً."
+        :"Each column type is inferred from its cells: integer, float, date, boolean, or text — a structured type wins when it matches at least 80% of non-missing cells. Load data and I'll tell you your actual column types.");
+  if(has("صفوف فارغه","الصفوف الفارغه","empty rows","drop empty"))
+    return (ar?"خطوة «حذف الصفوف الفارغة» تحذف أي صف كل خلاياه فارغة أو مفقودة (NA/null وغيرها). فعّلها أو عطّلها من قسم خطوات التنظيف."
+      :"The \"Drop empty rows\" step removes any row where every cell is empty or missing (NA/null etc.). Toggle it in the Cleaning Pipeline section.")+effText("dropEmpty");
+  if(has("قص","مسافات زائده","trim","whitespace"))
+    return (ar?"خطوة «قصّ المسافات الزائدة» تزيل المسافات من بداية ونهاية كل خلية حتى لا تُحسب « Baghdad » و«Baghdad» قيمتين مختلفتين."
+      :"The \"Trim whitespace\" step removes leading/trailing spaces in every cell so \" Baghdad \" and \"Baghdad\" are not counted as different values.")+effText("trim");
+  if(has("تاريخ","تواريخ","date","dates","iso"))
+    return (ar?"خطوة «توحيد التواريخ إلى ISO» تحوّل صيغاً شائعة (15/03/2024، Jan 5 2025، 2024-01-20) إلى YYYY-MM-DD في الأعمدة التاريخية. اتجاه الشرطة المائلة يُستنتج لكل عمود: جزء أول أكبر من 12 يعني يوم/شهر، وجزء ثانٍ أكبر من 12 يعني شهر/يوم، والغامض افتراضياً يوم/شهر/سنة."
+      :"The \"Dates to ISO\" step converts common formats (15/03/2024, Jan 5 2025, 2024-01-20) to YYYY-MM-DD in date columns. Slash order is inferred per column: a first part over 12 proves DD/MM, a second part over 12 proves MM/DD, ambiguous defaults to DD/MM/YYYY.")+effText("datesIso");
+  if(has("عمله","عملات","currency","دولار","dollar","iqd","دينار","رمز العمله"))
+    return (ar?"خطوة «إزالة رموز العملات والفواصل» تحوّل $1,200.50 إلى 1200.50 حتى تُحسب كرقم. تدعم $ و€ و£ و¥ ورموز IQD/USD/EUR/GBP ود.ع، والسالب المحاسبي مثل (1,234) و($1,200)، والأرقام العربية ٠-٩."
+      :"The \"Strip currency & separators\" step turns $1,200.50 into 1200.50 so it computes as a number. It supports $ € £ ¥, the codes IQD/USD/EUR/GBP and د.ع, accounting negatives like (1,234) and ($1,200), and Arabic-Indic digits ٠-٩.")+effText("stripCurrency");
+  if(has("حاله الاحرف","احرف كبيره","احرف صغيره","حاله العنوان","title case","uppercase","lowercase","letter case"))
+    return (ar?"خطوة «توحيد حالة الأحرف» تطبّع الخلايا النصية: أحرف صغيرة، أو كبيرة، أو حالة العنوان (أول حرف من كل كلمة كبير وباقيها صغير — mary-jane تصبح Mary-Jane وO'Brien تصبح O'brien)."
+      :"The \"Normalize text case\" step normalizes text cells: lowercase, UPPERCASE, or Title Case (first letter of each word capitalized, the rest lowered — mary-jane becomes Mary-Jane, O'Brien becomes O'brien).")+effText("caseNorm");
+  if(has("ملء","تعبئه","معالجه المفقود","وسيط","median","mode","الاكثر تكرارا","fill missing","fill the missing"))
+    return (ar?"خطوة «معالجة القيم المفقودة» تملأ الخلايا الفارغة/NA: بالوسيط للأعمدة الرقمية والأكثر تكراراً للنصية، أو الأكثر تكراراً للكل، أو صفر، أو تحذف الصف. العمود المفقود بالكامل لا يُملأ بشيء."
+      :"The \"Handle missing values\" step fills empty/NA cells: median for numeric columns and mode for text, mode for everything, zero, or it drops the row. A fully-missing column is left unfilled.")+effText("fill")+
+      (state.loaded?(ar?" المفقود عندك: "+fmt(state.before.missingCells)+" "+arrow+" "+fmt(state.after.missingCells)+"."
+        :" Your missing cells: "+fmt(state.before.missingCells)+" "+arrow+" "+fmt(state.after.missingCells)+"."):"");
+  if(has("مكرر","duplicat","dedupe"))
+    return (ar?"الصف المكرر هو صف مطابق بالكامل لصف سابق. خطوة «حذف الصفوف المكررة» تبقي أول نسخة فقط."
+      :"A duplicate row is fully identical to an earlier row. The dedupe step keeps only the first copy.")+effText("dedupe")+
+      (state.loaded?(ar?" عندك "+fmt(state.before.duplicateRows)+" صف مكرر قبل التنظيف و"+fmt(state.after.duplicateRows)+" بعده."
+        :" You have "+fmt(state.before.duplicateRows)+" duplicate rows before cleaning and "+fmt(state.after.duplicateRows)+" after."):"");
+  if(has("شاذ","outlier","iqr"))
+    return (ar?"القيمة الشاذة رقم خارج حدود IQR لعموده: أقل من Q1−1.5×IQR أو أعلى من Q3+1.5×IQR. فعّل «حذف صفوف القيم الشاذة» لحذف صفوفها."
+      :"An outlier is a number outside its column's IQR bounds: below Q1−1.5×IQR or above Q3+1.5×IQR. Enable \"Drop outlier rows\" to remove those rows.")+effText("dropOutliers")+
+      (state.loaded?(ar?" الخلايا الشاذة عندك: "+fmt(state.before.outlierCells)+" قبل التنظيف "+arrow+" "+fmt(state.after.outlierCells)+" بعده."
+        :" Your outlier cells: "+fmt(state.before.outlierCells)+" before cleaning "+arrow+" "+fmt(state.after.outlierCells)+" after."):"");
+  if(has("جوده","quality","score","نقاط","معادله","formula"))
+    return ar?"نقاط الجودة (0–100) تُحسب من بياناتك فعلياً: الاكتمال 40×(1−نسبة المفقود) + التفرد 25×(1−نسبة المكرر) + السلامة من الشواذ 20×(1−الشواذ/الخلايا الرقمية) + اتساق الأنواع 15×متوسط نسبة الخلايا غير المفقودة المطابقة للنوع الغالب في عمودها (الصحيح يُحتسب مطابقاً لعمود عشري غالب، والنص النقي كامل)."+(state.loaded?" نقاطك الآن: "+fmt(state.before.qualityScore)+" قبل التنظيف "+arrow+" "+fmt(state.after.qualityScore)+" بعده.":" حمّل بيانات لترى نقاطك.")
+      :"The quality score (0–100) is computed from your real data: completeness 40×(1−missing ratio) + uniqueness 25×(1−duplicate ratio) + outlier safety 20×(1−outliers/numeric cells) + type consistency 15×average share of non-missing cells matching their column dominant type (integers count toward a float-dominant column; pure text scores full)."+(state.loaded?" Yours now: "+fmt(state.before.qualityScore)+" before "+arrow+" "+fmt(state.after.qualityScore)+" after cleaning.":" Load data to see yours.");
+  if(has("بايثون","python","سكربت","script","صدر","export","تنزيل","download"))
+    return ar?"من قسم «التصدير» تقدر تنزّل: CSV النظيف، تقرير جودة JSON (قبل/بعد)، وسكربت بايثون يولَّد من خطواتك المختارة حالياً (بما فيها اختيار العناوين/بدون عناوين) ويعيد إنتاجها على أي ملف: python3 clean_data.py input.csv -o cleaned.csv — وتقدر تنسخه أيضاً. وملف data_cleaner.py المرافق يعمل من سطر الأوامر بخيارات مثل --trim --dedupe --fill median."
+      :"From the Export section you can download: the cleaned CSV, a JSON quality report (before/after), and a Python script generated from your currently selected steps (including your header/no-header choice) that reproduces them on any file: python3 clean_data.py input.csv -o cleaned.csv — you can also copy it. The companion data_cleaner.py runs from the CLI with flags like --trim --dedupe --fill median.";
+  if(has("خطوات","pipeline","cleaning steps","ماذا تفعل الخطوات"))
+    return ar?"خطوات التنظيف بالترتيب: قصّ المسافات، حذف الصفوف الفارغة، إزالة رموز العملات والفواصل، توحيد التواريخ إلى ISO، توحيد حالة الأحرف، معالجة المفقود، حذف المكرر، حذف صفوف الشواذ. كل خطوة تعرض عدد تأثيرها الحقيقي على بياناتك، واسألني عن أي خطوة بالاسم لأشرحها."
+      :"Pipeline steps in order: trim whitespace, drop empty rows, strip currency/separators, dates to ISO, normalize case, handle missing, drop duplicates, drop outlier rows. Each step shows its real effect count on your data — ask me about any step by name for details.";
+  if(has("لوحه","dashboard","موشر","indicator","رسم","chart"))
+    return ar?"لوحة التحكم في الأعلى تعرض مؤشرات حقيقية: نقاط الجودة، الصفوف والأعمدة، المفقود، المكرر، الشواذ، مع مقارنة قبل/بعد، ورسم نسبة المفقود لكل عمود، ودونات أنواع الأعمدة — كلها تتحدث فوراً مع أي تغيير."
+      :"The dashboard at the top shows real indicators: quality score, rows/columns, missing, duplicates, outliers, before→after comparison, missing-% bars per column, and a column-type donut — all updating instantly with any change.";
+  if(has("كيف استخدم","how do i use","how to use","how do i start","كيف ابدا","الاستخدام","usage"))
+    return ar?"١) ارفع ملف CSV أو الصق بيانات أو جرّب المثال. ٢) راجع لوحة التحكم وملف كل عمود. ٣) فعّل/عطّل خطوات التنظيف وشاهد التأثير الحقيقي فوراً. ٤) صدّر CSV النظيف أو تقرير JSON أو سكربت بايثون."
+      :"1) Upload a CSV, paste data, or try the example. 2) Review the dashboard and column profiles. 3) Toggle cleaning steps and watch the real effect instantly. 4) Export the cleaned CSV, JSON report, or Python script.";
+  if(has("ما هذا","شنو هذا","what is this","about this project","about the project","عن المشروع","عن الاستوديو"))
+    return ar?"هذا «استوديو تنظيف البيانات ببايثون» من المبرمج مرتضى: أداة حقيقية مثل OpenRefine/Trifacta المنتشرة في أمريكا وأوروبا ونادرة بالعربية. تحلّل أي CSV (أنواع الأعمدة، المفقود، المكرر، الشواذ، إحصائيات)، تنظّفه بخطوات قابلة للتكرار، وتصدّر البيانات النظيفة + سكربت بايثون يعيد نفس الخطوات. كل الحسابات على بياناتك داخل متصفحك."
+      :"This is the Python Data Cleaning Studio by Programmer Mortada: a real tool like OpenRefine/Trifacta (common in the US/Europe, rare in Arabic). It profiles any CSV (column types, missing, duplicates, outliers, statistics), cleans it with a repeatable pipeline, and exports the cleaned data + a Python script reproducing the steps. All computation happens on your data in your browser.";
+  // data questions
+  if(has("اسوا عمود","اكثر عمود","worst column","most missing","اكثر فقدان")){
+    if(!state.loaded) return dataSummary();
+    const w=[...state.after.columnProfiles].sort((a,b)=>b.missingPct-a.missingPct)[0];
+    const wo=[...state.after.columnProfiles].sort((a,b)=>(b.outliers||0)-(a.outliers||0))[0];
+    const missPart=(!w||w.missingPct===0)
+      ?(ar?"لا توجد قيم مفقودة متبقية بعد التنظيف في أي عمود — كل الأعمدة كاملة."
+        :"No missing values remain after cleaning in any column — every column is complete.")
+      :(ar?"أكثر عمود فقداناً بعد التنظيف: «"+w.name+"» — "+fmt(w.missing)+" قيمة مفقودة ("+fmt(Math.round(w.missingPct*10)/10)+"%، نوعه "+t().types[w.type]+")."
+        :"Most-missing column after cleaning: \""+w.name+"\" — "+fmt(w.missing)+" missing ("+fmt(Math.round(w.missingPct*10)/10)+"%, type "+t().types[w.type]+").");
+    const outPart=(!wo||!(wo.outliers>0))
+      ?(ar?" ولا توجد خلايا شاذة متبقية بعد التنظيف.":" And no outlier cells remain after cleaning.")
+      :(ar?" وأكثر عمود فيه شواذ: «"+wo.name+"» بعدد "+fmt(wo.outliers)+"."
+        :" Most outliers: \""+wo.name+"\" with "+fmt(wo.outliers)+".");
+    return missPart+outPart;
+  }
+  if(has("لخص","بياناتي","summar","my data","current data","ملخص")) return dataSummary();
+  if(has("مفقود","missing","فارغ","empty"))
+    return ar?"القيم المفقودة هي الخلايا الفارغة أو NA/null/none وغيرها. خطوة «معالجة القيم المفقودة» تملؤها بالوسيط للأرقام والأكثر تكراراً للنص (أو صفر، أو حذف الصف)."+(state.loaded?" عندك الآن "+fmt(state.before.missingCells)+" خلية مفقودة قبل التنظيف و"+fmt(state.after.missingCells)+" بعده.":"")
+      :"Missing values are empty cells or NA/null/none etc. The fill step fills them with the median for numbers and mode for text (or zero, or drops the row)."+(state.loaded?" You currently have "+fmt(state.before.missingCells)+" missing cells before cleaning and "+fmt(state.after.missingCells)+" after.":"");
+  if(has("صفوف","rows","كم صف","اعمده","columns","كم عمود"))
+    return state.loaded
+      ?(ar?"بياناتك: "+fmt(state.before.rows)+" صف × "+fmt(state.before.columns)+" عمود قبل التنظيف، و"+fmt(state.after.rows)+" صف بعده. الأعمدة: "+state.headers.join(joinSep())+"."
+        :"Your data: "+fmt(state.before.rows)+" rows × "+fmt(state.before.columns)+" columns before cleaning, "+fmt(state.after.rows)+" rows after. Columns: "+state.headers.join(joinSep())+".")
+      :dataSummary();
+  return null;
+}
+async function sabAsk(text){
+  const q=text.trim(); if(!q) return;
+  sabAdd(q,"user"); $("sabText").value="";
+  const local=localAnswer(q);
+  if(local!==null){ sabAdd(local,"bot"); return; } // local Q&A never leaves the device
+  const thinking=sabAdd(t().thinking+" ","bot");
+  thinking.classList.add("thinking");
+  thinking.innerHTML=esc(t().thinking)+" <i></i><i></i><i></i>";
+  const controller=("AbortController" in window)?new AbortController():null;
+  const timer=controller?setTimeout(()=>controller.abort(),25000):null;
+  try{
+    const res=await fetch("https://sabouna-ai-production.up.railway.app/api/assistant/chat",{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      signal:controller?controller.signal:undefined,
+      body:JSON.stringify({message:q,project:"Python Data Cleaning Studio",lang:lang,history:sabGeneralHistory.slice(-10)})
+    });
+    const data=await res.json().catch(()=>null);
+    thinking.remove();
+    if(res.ok && data && data.reply){
+      sabAdd(data.reply,"bot");
+      sabGeneralHistory.push({role:"user",content:q},{role:"assistant",content:data.reply});
+      if(sabGeneralHistory.length>20) sabGeneralHistory=sabGeneralHistory.slice(-20);
+    }else{
+      sabAdd((data&&data.error)?String(data.error):t().sabUnavailable,"bot");
+    }
+  }catch(e){
+    thinking.remove();
+    sabAdd(t().sabUnavailable,"bot");
+  }finally{
+    if(timer) clearTimeout(timer);
+  }
+}
+
+/* ============ i18n apply + refresh ============ */
+function applyI18n(){
+  const L=t();
+  document.documentElement.lang=lang;
+  document.documentElement.dir=L.dir;
+  document.title=L.title+" | "+(lang==="ar"?"Python Data Cleaning Studio":"استوديو تنظيف البيانات ببايثون");
+  document.querySelectorAll("[data-i18n]").forEach(el=>{ el.textContent=L[el.dataset.i18n]||""; });
+  $("langBtnTxt").textContent=lang==="ar"?"English":"العربية";
+  $("pasteArea").placeholder=L.pastePh;
+  $("pasteArea").setAttribute("aria-label",L.pasteLabel);
+  $("sabText").placeholder=L.sabPh;
+  $("sabText").setAttribute("aria-label",L.sabInputLabel);
+  $("sabName").textContent=L.sabName;
+  $("sabBtn").setAttribute("aria-label",L.sabName);
+  $("sabPanel").setAttribute("aria-label",L.sabName);
+  $("sabClose").setAttribute("aria-label",L.closeLabel);
+  $("dropzone").setAttribute("aria-label",L.dropLabel);
+  $("sabQuick").innerHTML=L.quick.map(q=>'<button type="button">'+esc(q)+"</button>").join("");
+  document.querySelectorAll("#sabQuick button").forEach(b=>b.addEventListener("click",()=>sabAsk(b.textContent)));
+  renderFileInfo();
+  renderExportNote();
+  renderInputError();
+  renderLog(false);
+}
+function refresh(){ runPipeline(); renderDashboard(); renderSteps(); renderTableAndProfiles(); renderScript(); }
+
+/* ============ wiring ============ */
+$("langBtn").addEventListener("click",()=>{
+  lang=lang==="ar"?"en":"ar";
+  try{ localStorage.setItem("pdc-lang",lang); }catch(e){}
+  applyI18n(); refresh();
+});
+$("headerChk").addEventListener("change",()=>{
+  if(state.loaded && state.rawText){
+    log("logHeaderMode",[$("headerChk").checked]);
+    loadData(state.rawText,state.sourceLabel,state.sourceKind);
+  }else{
+    renderScript(); // generated script must respect the header choice
+  }
+});
+const dz=$("dropzone"), fi=$("fileInput");
+dz.addEventListener("click",()=>fi.click());
+dz.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();fi.click();}});
+["dragover","dragenter"].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add("over");}));
+["dragleave","drop"].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove("over");}));
+let fileToken=0;
+function readFile(file,noticeKey){
+  if(!file) return;
+  const token=++fileToken; // last chosen file wins
+  const reader=new FileReader();
+  reader.onload=()=>{
+    if(token!==fileToken) return;
+    loadData(String(reader.result||""),file.name,"file",{noticeKey:noticeKey});
+  };
+  reader.onerror=()=>{
+    if(token!==fileToken) return;
+    setInputError("errFileRead",state.loaded);
+    log("logFileErr");
+  };
+  reader.readAsText(file);
+}
+dz.addEventListener("drop",e=>{
+  const files=e.dataTransfer&&e.dataTransfer.files;
+  if(!files||!files.length){
+    setInputError("noticeNoFile",state.loaded);
+    log("logNoFile");
+    return;
+  }
+  if(files.length>1){
+    log("logMulti");
+    readFile(files[0],"noticeMulti");
+  }else readFile(files[0]);
+});
+fi.addEventListener("change",()=>{ readFile(fi.files[0]); fi.value=""; });
+$("loadPasteBtn").addEventListener("click",()=>{
+  const v=$("pasteArea").value;
+  if(!v.trim()){
+    setInputError("errPasteEmpty",state.loaded);
+    log("logPasteErr");
+    return;
+  }
+  loadData(v,"","paste");
+});
+$("exampleBtn").addEventListener("click",()=>{
+  $("headerChk").checked=true; // example always has a header row
+  $("pasteArea").value=EXAMPLE_CSV;
+  log("logExample");
+  loadData(EXAMPLE_CSV,"__example__","paste");
+});
+$("resetBtn").addEventListener("click",()=>{
+  state.steps={...DEFAULTS};
+  clearExportNote();
+  log("logReset");
+  refresh();
+});
+document.querySelectorAll("#viewSeg button").forEach(b=>b.addEventListener("click",()=>{
+  state.view=b.dataset.view; renderTableAndProfiles();
+}));
+$("exportCsv").addEventListener("click",()=>{ if(guardData()) download("cleaned.csv",toCSV(state.headers,state.cleaned),"text/csv;charset=utf-8"); });
+$("exportJson").addEventListener("click",()=>{
+  if(!guardData())return;
+  const report={tool:"Python Data Cleaning Studio",credit:"المبرمج مرتضى / Programmer Mortada",
+    generatedAt:new Date().toISOString(),delimiter:state.delimiter,raggedRows:state.ragged,
+    steps:state.steps,effects:state.effects,before:state.before,after:state.after};
+  download("quality-report.json",JSON.stringify(report,null,2),"application/json;charset=utf-8");
+});
+$("exportPy").addEventListener("click",()=>download("clean_data.py",generateScript(),"text/x-python;charset=utf-8"));
+$("copyPy").addEventListener("click",async()=>{
+  try{ await navigator.clipboard.writeText(generateScript()); log("logCopied"); setExportNote("logCopied"); }
+  catch(e){ log("logCopyFail"); setExportNote("logCopyFail"); }
+});
+/* Sabouna panel + eyes follow pointer/touch/tap */
+const sabPanel=$("sabPanel");
+if("inert" in sabPanel) sabPanel.inert=true;
+function setSabOpen(open,returnFocus){
+  sabPanel.classList.toggle("open",open);
+  $("sabBtn").setAttribute("aria-expanded",open?"true":"false");
+  sabPanel.setAttribute("aria-hidden",open?"false":"true");
+  if("inert" in sabPanel) sabPanel.inert=!open;
+  if(open){
+    if(!$("sabMsgs").children.length) sabAdd(t().sabHello,"bot");
+    $("sabText").focus();
+  }else if(returnFocus){
+    $("sabBtn").focus();
+  }
+}
+$("sabBtn").addEventListener("click",()=>{
+  setSabOpen(!sabPanel.classList.contains("open"),false);
+});
+$("sabClose").addEventListener("click",()=>setSabOpen(false,true));
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape" && sabPanel.classList.contains("open")) setSabOpen(false,true);
+});
+$("sabSend").addEventListener("click",()=>sabAsk($("sabText").value));
+$("sabText").addEventListener("keydown",e=>{if(e.key==="Enter")sabAsk($("sabText").value);});
+function moveEyes(x,y){
+  const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.querySelectorAll("#sabBtn, .sab-ball").forEach(ball=>{
+    const pupils=ball.querySelectorAll(".pupil");
+    if(reduced){ pupils.forEach(p=>p.style.transform=""); return; }
+    const r=ball.getBoundingClientRect();
+    if(!r.width) return;
+    const cx=r.left+r.width/2, cy=r.top+r.height/2;
+    const ang=Math.atan2(y-cy,x-cx);
+    const factor=Math.min(1,Math.hypot(x-cx,y-cy)/300);
+    const dx=Math.cos(ang)*(r.width*0.045)*factor;
+    const dy=Math.sin(ang)*(r.width*0.06)*factor;
+    pupils.forEach(p=>p.style.transform="translate("+dx+"px,"+dy+"px)");
+  });
+}
+let eyeRaf=null, lastEyePoint=null;
+function queueEyes(x,y){
+  lastEyePoint=[x,y];
+  if(eyeRaf) return;
+  eyeRaf=requestAnimationFrame(()=>{
+    eyeRaf=null;
+    if(lastEyePoint) moveEyes(lastEyePoint[0],lastEyePoint[1]);
+  });
+}
+document.addEventListener("pointermove",e=>queueEyes(e.clientX,e.clientY),{passive:true});
+document.addEventListener("pointerdown",e=>queueEyes(e.clientX,e.clientY),{passive:true});
+document.addEventListener("touchmove",e=>{const t0=e.touches[0];if(t0)queueEyes(t0.clientX,t0.clientY);},{passive:true});
+
+/* init */
+applyI18n();
+refresh();
+log("logReady");
+</script>
+</body>
+</html>
