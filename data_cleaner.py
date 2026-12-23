@@ -4,7 +4,7 @@ Python Data Cleaning Studio - CLI
 استوديو تنظيف البيانات ببايثون - أداة سطر أوامر
 
 Real CSV profiling + repeatable cleaning pipeline. Python 3 standard library only.
-By المبرمج مرتضى / Programmer Mortada
+By المطور مرتضى / Developer Mortada
 
 Usage:
     python3 data_cleaner.py input.csv -o cleaned.csv --report report.json \
@@ -689,7 +689,7 @@ def _read_input(path):
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(description="Python Data Cleaning Studio CLI — المبرمج مرتضى / Programmer Mortada")
+    p = argparse.ArgumentParser(description="Python Data Cleaning Studio CLI — المطور مرتضى / Developer Mortada")
     p.add_argument("input", help="input CSV file")
     p.add_argument("-o", "--output", default="cleaned.csv", help="cleaned CSV output (default cleaned.csv)")
     p.add_argument("--report", help="write JSON quality report (before/after) to this path")
@@ -742,7 +742,7 @@ def main(argv=None):
         return 1
     if opts.report:
         report = {"tool": "Python Data Cleaning Studio",
-                  "credit": "المبرمج مرتضى / Programmer Mortada",
+                  "credit": "المطور مرتضى / Developer Mortada",
                   "delimiter": delim, "ragged_rows": ragged,
                   "warnings": parsed["warnings"],
                   "renamed_headers": [list(r) for r in parsed["renamed_headers"]],

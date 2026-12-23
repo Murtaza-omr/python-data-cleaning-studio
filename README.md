@@ -14,7 +14,7 @@
 
 # استوديو تنظيف البيانات ببايثون | Python Data Cleaning Studio
 
-**المبرمج مرتضى / Programmer Mortada**
+**المطور مرتضى / Developer Mortada**
 
 🔗 رابط المعاينة / Preview: https://murtaza-omr.github.io/python-data-cleaning-studio/
 
@@ -76,15 +76,15 @@ The script generated from the web UI runs as: `python3 clean_data.py input.csv -
 
 ---
 
-**المبرمج مرتضى / Programmer Mortada** — مشروع من برنامج المشاريع اليومية (برمجة بايثون) | A daily-projects program build (Python programming).
+**المطور مرتضى / Developer Mortada** — مشروع من برنامج المشاريع اليومية (برمجة بايثون) | A daily-projects program build (Python programming).
 
 ---
 
 ## 🔎 كلمات بحث | Keywords
 
-**English:** python data cleaning, CSV cleaner, data profiling, data quality, duplicate removal, outlier detection, Arabic RTL, bilingual web app, real dashboard, Sabouna AI assistant, Programmer Mortada.
+**English:** python data cleaning, CSV cleaner, data profiling, data quality, duplicate removal, outlier detection, Arabic RTL, bilingual web app, real dashboard, Sabouna AI assistant, Developer Mortada.
 
-**بالعربي:** تنظيف بيانات بايثون، تنظيف CSV، جودة البيانات، إزالة المكرر، كشف الشواذ، تطبيق ويب عربي إنجليزي، لوحة تحكم حقيقية، مساعد صابونة AI، المبرمج مرتضى.
+**بالعربي:** تنظيف بيانات بايثون، تنظيف CSV، جودة البيانات، إزالة المكرر، كشف الشواذ، تطبيق ويب عربي إنجليزي، لوحة تحكم حقيقية، مساعد صابونة AI، المطور مرتضى.
 
 **Topics:** `python · data-cleaning · csv · data-quality · etl · pandas-alternative · arabic`
 
